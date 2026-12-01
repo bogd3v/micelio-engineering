@@ -509,3 +509,13 @@ describe('what is kept of the Progress of an issue', () => {
     expect(reads).toBe(2)
   })
 })
+
+describe('the pull requests in the issue detail', () => {
+  it('main.js gives the open overlay the pull requests that name its issue', async () => {
+    // `main.js` runs only inside the app: its source shows the wiring.
+    const main = await readFile(new URL('../herdr/mod/factory/main.js', import.meta.url), 'utf8')
+    expect(main).toContain('const pulls = raw.pullsOf(issue.number)')
+    expect(main).toContain('return { space, pair, issue, comments, pulls, maintainer')
+    expect(main).toContain('pulls: open.pulls,')
+  })
+})

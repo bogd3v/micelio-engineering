@@ -9,7 +9,7 @@ import {
   createOutbox,
   emptyTimeLogForm,
 } from '../herdr/mod/factory/lib/needs.js'
-import { buildGithub, pullIssue } from '../herdr/mod/factory/lib/panel.js'
+import { buildGithub, pullIssue, pullRefs } from '../herdr/mod/factory/lib/panel.js'
 import { parseAgents } from '../herdr/mod/factory/lib/agents.js'
 import { buildState } from '../herdr/mod/factory/lib/state.js'
 import {
@@ -619,5 +619,124 @@ describe('an issue of another repository of the space', () => {
     expect(
       correctionLine({ issue: 'micelio-cms#410', what: 'x', category: 'docs' }, NOW).error
     ).toBe('Issue: #n.')
+  })
+})
+
+describe('the pull requests that name an issue', () => {
+  const space = { repo: REPO }
+  const listOf = (repo: string) =>
+    `repos/${repo}/pulls?state=all&sort=updated&direction=desc&per_page=100`
+  /** A pull request as GitHub lists it, the fields the read takes. */
+  const listed = (
+    number: number,
+    body: string,
+    merged_at: string | null = null,
+    state: 'open' | 'closed' = merged_at === null ? 'open' : 'closed'
+  ) => ({
+    number,
+    body,
+    state,
+    merged_at,
+    created_at: iso(number),
+    user: { login: ME, type: 'User' },
+  })
+
+  it('the references of a pull request are every Closes, Fixes, Resolves or Refs of #N or owner/repo#N, a bare #N in its own repository', () => {
+    const body = [
+      'closes #1',
+      'Fixes #2 and RESOLVES #3',
+      `Refs ${OTHER}#4`,
+      `refs ${REPO}#5`,
+      'Refs someone/else.js#6',
+      'Closes #1',
+    ].join('\n')
+    expect(pullRefs(body, space, { repo: REPO })).toEqual([
+      1,
+      2,
+      3,
+      `${OTHER}#4`,
+      5,
+      'someone/else.js#6',
+    ])
+    // The same body in a pull request of another repository: a bare number is that repository's.
+    expect(pullRefs('Closes #1', space, { repo: OTHER })).toEqual([`${OTHER}#1`])
+    expect(pullRefs(`Refs ${REPO}#7`, space, { repo: OTHER })).toEqual([7])
+  })
+
+  it('a pull request that mentions an issue with no Closes, Fixes, Resolves or Refs names none', () => {
+    const body = `See #1 and ${OTHER}#2. Part of #3; prefs #4, Closes the tab (#5).`
+    expect(pullRefs(body, space, { repo: REPO })).toEqual([])
+    expect(pullRefs(null, space, { repo: REPO })).toEqual([])
+    expect(pullRefs(undefined, space, { repo: REPO })).toEqual([])
+  })
+
+  it('readPullRefs lists the pull requests of each repository of a space once with GET calls only, and keeps the merged and open ones with the issues they name, not their body', async () => {
+    const { adapters, calls } = pullsAdapters({
+      [listOf(REPO)]: [listed(1, 'Closes #4'), listed(2, 'No issue', iso(1))],
+      [listOf(OTHER)]: [listed(3, `Refs ${REPO}#8, refs #9`, iso(2))],
+    })
+    // A second pair of the same repository adds no call.
+    const space = { ...BOTH, pairs: [...BOTH.pairs, { repo: REPO, milestone: 2, tag: '' }] }
+    expect(await adapters.readPullRefs(space)).toStrictEqual([
+      { repo: REPO, number: 1, created_at: iso(1), merged_at: null, issues: [4] },
+      { repo: REPO, number: 2, created_at: iso(2), merged_at: iso(1), issues: [] },
+      {
+        repo: OTHER,
+        number: 3,
+        created_at: iso(3),
+        merged_at: iso(2),
+        issues: [8, `${OTHER}#9`],
+      },
+    ])
+    // `calls` holds the endpoint of each `gh api`: the lists and nothing else.
+    expect(calls).toEqual([listOf(REPO), listOf(OTHER)])
+    const argv: string[][] = []
+    const plain = createAdapters({
+      exec: async (cmd: string, args: string[]) => {
+        argv.push([cmd, ...args])
+        return { code: 1, stdout: '', stderr: 'rate limit' }
+      },
+      readTextFile: async () => null,
+      terminals: () => [],
+      config: readConfig({ spaces: [{ name: 'micelio', repo: REPO, milestone: 1 }] }),
+    })
+    // A failed read is no pull requests.
+    expect(await plain.readPullRefs({ name: 'micelio', repo: REPO })).toEqual([])
+    expect(argv).toEqual([['gh', 'api', listOf(REPO), '--include']])
+  })
+
+  it('readPullRefs leaves out a pull request of a bot and one closed without a merge, and with a fixture reads pullrefs-<space>.json and runs no gh', async () => {
+    const live = pullsAdapters({
+      [listOf(REPO)]: [
+        { ...listed(1, 'Fixes #4'), user: { login: 'dependabot', type: 'Bot' } },
+        { ...listed(2, 'Fixes #4'), user: { login: 'renovate[bot]', type: 'User' } },
+        listed(3, 'Closes #4', null, 'closed'),
+        listed(5, 'Closes #4'),
+      ],
+    })
+    const one = { name: 'micelio', repo: REPO, milestone: 1 }
+    expect((await live.adapters.readPullRefs(one)).map((p) => p.number)).toEqual([5])
+    // A reply that is not a list is no pull requests of that repository, and the next one is read.
+    const odd = pullsAdapters({
+      [listOf(REPO)]: { message: 'not a list' },
+      [listOf(OTHER)]: [listed(6, 'Closes #4')],
+    })
+    expect((await odd.adapters.readPullRefs(BOTH)).map((p) => p.number)).toEqual([6])
+    const kept = (repo: string, number: number) => ({
+      repo,
+      number,
+      created_at: iso(number),
+      merged_at: null,
+      issues: [number],
+    })
+    const fixture = pullsAdapters(
+      {},
+      {
+        'pullrefs-micelio.json': [kept(REPO, 1)],
+        'pullrefs-micelio-c.json': [kept(OTHER, 2)],
+      }
+    )
+    expect(await fixture.adapters.readPullRefs(BOTH)).toEqual([kept(REPO, 1), kept(OTHER, 2)])
+    expect(fixture.calls).toEqual([])
   })
 })

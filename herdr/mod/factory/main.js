@@ -1197,7 +1197,8 @@ export default class Factory
       const issue = raw.issues.find((i) => i.number === this.detail?.number)
       if (issue === undefined) continue
       const comments = raw.comments[issue.number] ?? []
-      return { space, pair, issue, comments, maintainer: raw.maintainer }
+      const pulls = raw.pullsOf(issue.number)
+      return { space, pair, issue, comments, pulls, maintainer: raw.maintainer }
     }
     return null
   }
@@ -1237,6 +1238,7 @@ export default class Factory
     return buildDetail({
       issue: open.issue,
       comments: open.comments,
+      pulls: open.pulls,
       maintainer: open.maintainer,
       space: {
         repo: open.pair.repo,

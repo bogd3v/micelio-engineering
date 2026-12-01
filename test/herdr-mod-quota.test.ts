@@ -155,6 +155,33 @@ describe('the conditional requests of the mod', () => {
     expect({ ...second.read, at: '' }).toEqual({ ...first.read, at: '' })
   })
 
+  it('a second slow read of an unchanged space lists its pull requests with one gh call per repository, answered 304', async () => {
+    const other = 'bogd3v/micelio-cms'
+    const listOf = (repo: string) =>
+      `repos/${repo}/pulls?state=all&sort=updated&direction=desc&per_page=100`
+    const merged = { number: 9, body: `Refs ${REPO}#5`, created_at: 'c', merged_at: 'm' }
+    const g = github({ [listOf(other)]: [{ ...merged, state: 'closed' }] })
+    const clock = { value: T0 }
+    const a = adaptersOf(g.exec, clock)
+    const space = {
+      ...SPACE,
+      pairs: [
+        { repo: REPO, milestone: 11, tag: '' },
+        { repo: other, milestone: 12, tag: 'c' },
+      ],
+    }
+    const first = await a.readPullRefs(space)
+    expect(first).toEqual([
+      { repo: other, number: 9, created_at: 'c', merged_at: 'm', issues: [5] },
+    ])
+    expect(g.calls.map((c) => c[2])).toEqual([listOf(REPO), listOf(other)])
+    g.calls.length = 0
+    clock.value += 60_000
+    expect(await a.readPullRefs(space)).toEqual(first)
+    expect(g.calls.map((c) => c[2])).toEqual([listOf(REPO), listOf(other)])
+    expect(g.calls.every((c) => c[5]?.startsWith('If-None-Match: '))).toBe(true)
+  })
+
   it("an issue's comments are read again only when its updated_at changed or 10 minutes passed", async () => {
     const issues = [{ number: 5, state: 'open', updated_at: 'a' }]
     const g = github({ [ISSUES]: issues, [issueComments(5)]: [{ body: 'one' }] })

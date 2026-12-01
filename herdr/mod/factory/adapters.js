@@ -7,25 +7,28 @@
 // giving it), everything is read from there and not from the machine, so a screen can be reproduced:
 // `status.txt`, `loadavg`, `meminfo`, `hwmon.json`, `cores`, `terminals.json`, `issues.json`
 // (`issues-<space>.json` first), `comments-<n>.json`, `docker-compose-ls.json`, `process-<pid>.json` (an orphan's cores and minutes), `stack-ages.json` (the minutes before `now.txt` each stack was created), `loadhistory.json`,
-// `milestones-<space>.json` (`milestones.json`) and `project-fields.json` (the factory's share; the milestones are also the banner of the spaces'), `epic-<space>.json` (the epic of the space's first pair, for that banner), `diffs.json` (the minutes before `now.txt` each issue's diff was opened), `forms.json` (what the "Log time" and correction forms hold), `pulls-<space>.json` (the open pull requests, with their comments and reviews), `commit-<n>.txt` (the commit message of an issue's packet), `worktree-<n>.json` (the branch and the lines changed of an issue's worktree), `now.txt` for the clock, `github-at.txt` for the time of the GitHub reads that work and
+// `milestones-<space>.json` (`milestones.json`) and `project-fields.json` (the factory's share; the milestones are also the banner of the spaces'), `epic-<space>.json` (the epic of the space's first pair, for that banner), `diffs.json` (the minutes before `now.txt` each issue's diff was opened), `forms.json` (what the "Log time" and correction forms hold), `pulls-<space>.json` (the open pull requests, with their comments and reviews), `pullrefs-<space>.json` (the open and merged pull requests with the issues each names, as `readPullRefs` keeps them), `commit-<n>.txt` (the commit message of an issue's packet), `worktree-<n>.json` (the branch and the lines changed of an issue's worktree), `now.txt` for the clock, `github-at.txt` for the time of the GitHub reads that work and
 // `github-error.txt`: with it, the first GitHub read of each space works and every later one fails with
 // its text, as a `gh` that stops answering does. A pair of a space tagged `<tag>` (`pairsOf` of
 // `lib/panel.js`) has its own files, with the space and the tag, and the tag before an issue's number:
-// `issues-<space>-<tag>.json`, `pulls-<space>-<tag>.json`, `milestones-<space>-<tag>.json`,
+// `issues-<space>-<tag>.json`, `pulls-<space>-<tag>.json`, `pullrefs-<space>-<tag>.json`, `milestones-<space>-<tag>.json`,
 // `comments-<tag><n>.json`, `commit-<tag><n>.txt` and `worktree-<tag><n>.json`.
 
 import { parseNumstat } from './lib/detail.js'
-import { pairsOf, pullIssue } from './lib/panel.js'
+import { pairsOf, pullIssue, pullRefs } from './lib/panel.js'
 import { backoffOf, commentsDue, isPaused, parseReply } from './lib/quota.js'
 
 /**
- * A pull request as GitHub gives it, and as a recording keeps it: the fields `readPulls` reads.
+ * A pull request as GitHub gives it, and as a recording keeps it: the fields `readPulls` and
+ * `readPullRefs` read.
  *
  * @typedef {object} GithubPull
  * @property {number} number
  * @property {string | null} [body]
  * @property {string} created_at
  * @property {string} [updated_at]
+ * @property {'open' | 'closed'} [state]
+ * @property {string | null} [merged_at]
  * @property {{ login?: string, type?: string } | null} [user] its author
  */
 
@@ -541,6 +544,48 @@ export function createAdapters({ exec, readTextFile, terminals, config, clock = 
   }
 
   /**
+   * The pull requests of each repository of a space's pairs, open and merged, the 100 updated last, each
+   * with the issues its body names (`pullRefs`) and not the body, so that gates 5 and 6 do not depend on
+   * a comment's wording. A bot's pull request and one closed without a merge are left out. A recording
+   * (`pullrefs-<space>.json`) holds them as kept here. A failed read is none: it never fails the read of
+   * the milestone.
+   *
+   * @param {{ repo: string, milestone?: number, epic?: number | null, pairs?: import('./lib/panel.js').Pair[], name?: string }} space
+   * @returns {Promise<import('./lib/panel.js').PullRef[]>}
+   */
+  async function readPullRefs(space) {
+    try {
+      /** @type {import('./lib/panel.js').PullRef[]} */
+      const out = []
+      const seen = new Set()
+      for (const pair of pairsOf(space)) {
+        if (seen.has(pair.repo)) continue
+        seen.add(pair.repo)
+        if (dirs !== null) {
+          const found = await fixtureJson(`pullrefs-${space.name}${tagged(pair)}.json`)
+          if (Array.isArray(found)) {
+            out.push(.../** @type {import('./lib/panel.js').PullRef[]} */ (found))
+          }
+          continue
+        }
+        const list = await gh(
+          `repos/${pair.repo}/pulls?state=all&sort=updated&direction=desc&per_page=100`
+        )
+        if (!Array.isArray(list)) continue
+        for (const pull of /** @type {GithubPull[]} */ (list)) {
+          const { number, body, created_at, merged_at = null, state } = pull
+          if (byBot(pull) || (state === 'closed' && merged_at === null)) continue
+          const issues = pullRefs(body, space, pair)
+          out.push({ repo: pair.repo, number, created_at, merged_at, issues })
+        }
+      }
+      return out
+    } catch {
+      return []
+    }
+  }
+
+  /**
    * The milestones of the repository of each pair of each space, each with its `state` (`open` when it
    * has none), for the factory's share and the banner of the spaces:
    * `gh api repos/<repo>/milestones` (`milestones-<space>.json`, `milestones-<space>-<tag>.json` for a
@@ -801,6 +846,7 @@ export function createAdapters({ exec, readTextFile, terminals, config, clock = 
     readAgents,
     readGithub,
     readPulls,
+    readPullRefs,
     readMilestones,
     readEpic,
     readProjectFields,

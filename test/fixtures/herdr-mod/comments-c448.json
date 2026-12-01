@@ -1,0 +1,524 @@
+[
+  {
+    "id": 6824472533,
+    "user": {
+      "login": "micelio-bot[bot]"
+    },
+    "created_at": "2026-11-12T13:08:06Z",
+    "updated_at": "2026-11-30T15:23:46Z",
+    "body": "<!-- micelio:issue-ready -->\nlane: full\n**lint-issue** · `bogd3v/micelio-cms#448` · 2026-11-30 · all 8 rules pass\n"
+  },
+  {
+    "id": 6842458839,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-13T02:58:11Z",
+    "updated_at": "2026-11-13T02:58:11Z",
+    "body": "**Gate 1 (master): not ready** (session m25, 2026-11-12) · The issue builds on \"the languages the server's highlighter ships\" and code \"highlighted on the server\", but `micelio` has no syntax highlighter (no Shiki, Prism or highlight.js among its dependencies on main 03f6e0b). No issue or decision names which one comes in, so the worker would pick a third-party dependency itself. Fix: a maintainer decision (which highlighter, added by this issue or by one it depends on), written into the issue.\n\nNote for the planner (not blocking): Requirements give `micelio-cms` `0.6.0` and `micelio` `0.7.0` as current; both are `0.8.0` on main (`micelio-plugin-core` `0.4.0` is right). The level raised (y or z) does not change."
+  },
+  {
+    "id": 6858139784,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-13T15:59:51Z",
+    "updated_at": "2026-11-13T15:59:51Z",
+    "body": "Maintainer decision, given in the master's chat on 2026-11-13, relayed by the master: the server's highlighter is **highlight.js**, its core (`highlight.js/lib/core`) with a registered set of languages, run on the server only (no client script), added as a dependency by this issue's `micelio` pull request. Its class output (`hljs-keyword`, `hljs-string`, `hljs-number`, `hljs-title function_`, `hljs-comment`…) maps onto the six code roles of ADR-0005 (`code-ink`, `code-muted`, `code-keyword`, `code-string`, `code-number`, `code-function`); the sanitizer's allowlist grows by `class` on `span` only. The registered languages, which `language` enumerates (from `hljs.listLanguages()`): bash, shell, javascript, typescript, json, yaml, xml (html), css, python, sql, diff, dockerfile, ini (toml), markdown."
+  },
+  {
+    "id": 6858140335,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-13T15:59:52Z",
+    "updated_at": "2026-11-13T15:59:52Z",
+    "body": "**Gate 1 (master): ready** (session m25, 2026-11-13) · the failure of 2026-11-12 (no highlighter named) is settled by the maintainer's decision above; the rest of the gate 1 list passed then and the body has not changed. Its one dependency, bogd3v/micelio-cms#440, is closed. Waits for a workers slot and for the issues ahead of it that change the same files."
+  },
+  {
+    "id": 6869518065,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-14T01:39:08Z",
+    "updated_at": "2026-11-14T01:39:08Z",
+    "body": "Lint fix approved by the maintainer on 2026-11-13 (option (a)): the fixed maintainer criterion now uses the wording the `lane` rule of `lint-issue` expects in the `full` lane (standard 2.3, section 12). Only its opening words changed:\n\n```diff\n@@ -39,7 +39,7 @@\n - [ ] `e2e/contract/mock-shape.spec.ts` of `micelio` passes with the block in `e2e/mock-strapi.mjs`.\n - [ ] `e2e/theme-specimen.spec.ts` of `micelio` passes with the block in the specimen.\n - [ ] `npm run perf` of `micelio` passes, and `docs/performance.md` records the block's measured cost next to the value `contract/blocks.ts` declares.\n-- [ ] Verified by the maintainer on Docker: `compose.demo.yml` of `micelio-cms` with `MICELIO_CMS_IMAGE` built from this issue's `micelio-cms` branch and `MICELIO_IMAGE` from its `micelio` branch (`AGENTS.md` of `micelio-cms`, \"The factory\"; `docs/architecture/testing-a-branch.md` of `micelio`), and `npm run test:upgrade` from the last release, following the steps the PRs list under Tests.\n+- [ ] Verified by the maintainer on the stack: `compose.demo.yml` of `micelio-cms` with `MICELIO_CMS_IMAGE` built from this issue's `micelio-cms` branch and `MICELIO_IMAGE` from its `micelio` branch (`AGENTS.md` of `micelio-cms`, \"The factory\"; `docs/architecture/testing-a-branch.md` of `micelio`), and `npm run test:upgrade` from the last release, following the steps the PRs list under Tests.\n \n ## Out of scope\n \n```\n"
+  },
+  {
+    "id": 7111576964,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-23T19:25:11Z",
+    "updated_at": "2026-11-23T19:25:11Z",
+    "body": "**Gate 1 (master): ready** (session m31, 2026-11-23), first pull request (`micelio-cms`). lane: full. Read by hand against the list of `docs/factory.md`: conventional title, the five parts, every criterion a named test or a command apart from the maintainer's stack check, paths and ADR-0018 named, Out of scope and Delivery present; Depends on #440 is closed. Not blocking: the Requirements cite `micelio-cms` 0.6.0, `micelio-plugin-core` 0.4.0 and `micelio` 0.7.0 as current (the level raised does not change); the `language` enumeration of the first pull request follows the highlighter that `micelio` ships (`../micelio`, now on its `main`)."
+  },
+  {
+    "id": 7111585324,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-23T19:25:31Z",
+    "updated_at": "2026-11-23T19:25:31Z",
+    "body": "**Part 1 (master): worker started** (first pull request, `micelio-cms`; session m31, 2026-11-23). Worker `g2-build-c448-code` (sonnet) in `wt-c448`, branch `feat/factory-448` from micelio-cms `origin/main`. Lane `full`. Freeze 2026-11-23T19:25:11Z."
+  },
+  {
+    "id": 7113051307,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-23T20:25:52Z",
+    "updated_at": "2026-11-23T20:25:52Z",
+    "body": "**Round 1 (master): the maintainer's answer sent to the worker** (first pull request). The new `shared.code` shapes in `src/constants/response-fields/articles.ts` and `pages.ts` must appear in real responses, which `tests/response-fields-articles.test.ts` and `tests/response-fields-pages-site.test.ts` check. The maintainer (2026-11-23, in the master's session: \"go with option (a)\"): add one `shared.code` block to the seeded article and page and a populate request naming it to `articles.detail`, `pages.find` and the editor-draft case; no expected value changes."
+  },
+  {
+    "id": 7115393240,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-23T22:09:15Z",
+    "updated_at": "2026-11-23T22:09:15Z",
+    "body": "**Round 1 (master): the maintainer's answer sent to the worker** (first pull request). The sections zone of a page now holds `shared.code`, so `tests/section-options.test.ts` > \"lists every component of the sections dynamic zone of a page\" fails on its expected list. The maintainer (2026-11-23, in the master's session: \"approve the #448 edit\"): add `'shared.code'` to that list, as #445 did for `shared.rich-text`."
+  },
+  {
+    "id": 7115930154,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-23T22:34:50Z",
+    "updated_at": "2026-11-23T22:34:50Z",
+    "body": "**Gate 2 (master): sent back** (first pull request, round 1; a bounce). Sections, status paths (19), `lint-draft --logs`, `docs-hits`, the lane (fits `full`) and the line count (362) pass; one named log has no exit file. The diff adds `shared.code` to the component list of the boot migration `src/migrations/block-ids.ts` (#440): held for the maintainer before gate 3 (a migration diff)."
+  },
+  {
+    "id": 7116271368,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-23T22:51:50Z",
+    "updated_at": "2026-11-23T22:51:50Z",
+    "body": "**Gate 2 (master): passed, held** (first pull request, round 1, after the bounce). Sections, status paths (19), `lint-draft --logs`, `docs-hits`, the lane (fits `full`), 362 changed lines; every named log has its exit file and is newer than the last change. Gates 3 and 4 wait for the maintainer's answer on the boot-migration line in `src/migrations/block-ids.ts`."
+  },
+  {
+    "id": 7127644125,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T09:36:25Z",
+    "updated_at": "2026-11-24T09:36:25Z",
+    "body": "**Round 1 (master): the maintainer's answer** (first pull request). The maintainer (2026-11-23, in the master's session: \"approve the #448 migration line\"): `'shared.code'` joins the component list of the boot migration `src/migrations/block-ids.ts`. Gates 3 and 4 start."
+  },
+  {
+    "id": 7127648834,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T09:36:38Z",
+    "updated_at": "2026-11-24T09:36:38Z",
+    "body": "tokens | 2026-11-24 | bogd3v/micelio-cms#448 | worker | 1 | 215262 | 40715 | 5595075"
+  },
+  {
+    "id": 7128041167,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T09:54:03Z",
+    "updated_at": "2026-11-24T09:54:03Z",
+    "body": "**Gate 3, round 1 (g3-review-c448-code)** · 0 Blocking, 1 Important (first pull request)\n\n# Gate 3 review: bogd3v/micelio-cms#448, first pull request (branch `feat/factory-448`)\n\nRead: the issue body, `decisions.md` (r1), the diff against `merge-base HEAD origin/main` (19 files, nothing untracked outside the diff), the files around it (`docs/architecture/pages.md`, `.claude/skills/strapi-content-type/SKILL.md`, `docs/security/response-fields.md`, `src/migrations/block-ids.ts`, `src/migrations/demo/content.ts`, `tests/block-ids-migration.test.ts`, `src/types/blocks.ts`, the #445 precedent `93dd208`), `AGENTS.md` and sections 4 to 8, 11 and 12 of the standard.\n\n## 1. Correctness and edge cases\n\nNothing found. `src/components/shared/code.json` has the fields the issue names (`code` text, `language` enumeration, `filename`, `highlight` JSON, `caption`, `blockId`), all optional, none with a default (principle 2). The enumeration is exactly the 14 languages of the maintainer's decision (highlight.js `listLanguages()`). The component is in both zones (`src/api/article/content-types/article/schema.json:88`, `src/api/page/content-types/page/schema.ts:73`) and the generated types match. Bounds checking of `highlight` belongs to `micelio-plugin-core` (issue, \"What to build\").\n\nS1. Suggestion: `src/components/shared/code.json:160` (`highlight`, type `json`) accepts any JSON (a string, an object, negative numbers) until the plugin-core check lands. Nothing to change here because the issue puts that check in the second pull request. Name the gap in the For review section of the description so the maintainer knows the CMS alone does not enforce the shape.\n\n## 2. Contracts and the version bump\n\nNothing found. This is an optional block added to both zones, so it is a MINOR of the block contract, and before 1.0.0 a `feat` title raises `z` at release (section 7). The release commit raises the version, as with #445. The response-field constants (`src/constants/response-fields/articles.ts:60`, `pages.ts:325`) and the generated tables agree (articles.detail goes from 153/16 to 160/17, pages.find from 166/146 to 172/148). They follow the #445 precedent of marking the fields `required` before the frontend reads them. `src/migrations/block-ids.ts:27` adds `'shared.code'` as the maintainer approved. The migration only fills missing ids and stays idempotent.\n\n## 3. Security and permissions\n\nNothing found. No permission, role, token or route changed. The block is text stored and returned as-is, and `docs/security/asvs.md` V1.3.2 still holds because nothing runs it.\n\n## 4. Tests that would fail without the change\n\nNothing found. `tests/code-block.test.ts` fails without the component: the zone would refuse `shared.code`, the `ruby` refusal and the `null` defaults would not hold, and `strapi.db.query('shared.code')` would not exist. The migration is run twice (`tests/code-block.test.ts:421`). The edits to existing tests are the ones `decisions.md` approves: the seed helpers, the extra populate calls in `CALLS['articles.detail']`, `CALLS['pages.find']` and the editor-draft case, and the expected list of `tests/section-options.test.ts:73`. No existing expected value changes otherwise.\n\nS2. Suggestion: `tests/block-ids-migration.test.ts:6` lists `BLOCKS` and does not include `'shared.code'`, so that suite's snapshot never covers the new component. `tests/code-block.test.ts:421` already covers it. Adding the entry there would be an edit of an existing test, so it needs the maintainer's approval first. Raise it with the master rather than in this PR.\n\n## 5. Documents the change made false\n\nI1. Important: `docs/architecture/pages.md:5` defines the page zone as \"a dynamic zone of the 14 `section.*` components … and `shared.rich-text`\". That list is now wrong because the zone also holds `shared.code`. The new paragraph at `docs/architecture/pages.md:11` says so, but the defining sentence still contradicts it. `.claude/skills/strapi-content-type/SKILL.md:137` (\"Pages and the section catalog\") has the same problem: \"`page.sections` also allows `shared.rich-text`\". Fix: in both places, add `shared.code` (the code block of #448) next to `shared.rich-text` in the sentence that lists the members of the zone.\n\n## 6. Scope\n\nNothing found. The demo showcase section (`src/migrations/demo/content.ts:521`, `en` and `es` caption) is needed because `tests/demo-instance.test.ts` requires one section of every component of the zone, and #445 did the same. The skill and docs additions describe the block. Nothing beyond the first pull request of \"What to build\".\n\n## Instructions that were wrong or missing (draft)\n\nAll three lines are about the issue and end `reported to the master`, which is the correct shape. No synced or own file is involved. Nothing missing.\n\nS3. Suggestion: the second line of the draft says \"four existing tests and two seed helpers are edited\". Those edits were approved in `decisions.md` (2026-11-23, m31). Mention that approval there so the maintainer does not read it as an unapproved test edit.\n\n## Verdict\n\n**Red**: 0 Blocking, 1 Important, 3 Suggestion.\n"
+  },
+  {
+    "id": 7128041711,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T09:54:04Z",
+    "updated_at": "2026-11-24T09:54:04Z",
+    "body": "**Gate 4, round 1 (g4-verify-c448-code)** · 0 mismatches (first pull request)\n\n# Gate 4 report: micelio-cms #448, first pull request\n\nClean copy: clone at merge base 194ee04, worktree diff applied (19 files, 358 insertions, 4 deletions), no ignored files, no `.env`. Rootless Docker, so the `node:22` runs have no `--user`. The check ran through `factory-slot.sh run --pool heavy`, with `JEST_MAX_WORKERS=2`, `npm ci` first. No reviewer findings were given or read.\n\n| Command | Number | Reported | Got |\n|---|---|---|---|\n| `npm run check` (log: logs/npm-run-check.log) | exit | 0 | 0 |\n| | Tests | 9 skipped, 1607 passed, 1616 total | 9 skipped, 1607 passed, 1616 total |\n| | Test Suites | 1 skipped, 129 passed, 129 of 130 | 1 skipped, 129 passed, 129 of 130 |\n| `npx jest tests/code-block.test.ts` (logs/jest-code-block.log) | Tests | 7 passed, 7 total | 7 passed, 7 total |\n| `npx jest tests/response-fields tests/block-ids tests/code-block.test.ts tests/section-options.test.ts tests/demo` (logs/jest-touched.log) | Suites | 14 passed, 14 total | 14 passed, 14 total |\n| | Tests | 176 passed, 176 total | 176 passed, 176 total |\n| revert-proof, `npx jest tests/code-block.test.ts tests/response-fields-articles.test.ts` (logs/revert-proof.log) | verdict | proven | proven |\n| | Suites failed | 2 failed, 2 total | 2 failed, 2 total |\n| | Tests failed | 47 failed, 47 total | 47 failed, 47 total |\n| | `tests/code-block.test.ts` cases failing | all 7 | all 7 (the 7 named cases) |\n\nEvery command of the Tests section has a log and an `.exit` file in `logs/` (all exit 0, revert-proof 0 as well).\n\nNotes:\n- The first revert-proof attempt printed `proven` because the `node_modules` symlink did not resolve in the container (`Cannot find module 'esbuild'`). That is not a proof. I reran it with `node_modules` mounted into the container, and that run gives the figures above.\n- The jest run of the touched suites printed \"A worker process has failed to exit gracefully\". It is a warning, and the counts match.\n- The draft says 358 changed lines. `git diff --cached --stat` gives 358 insertions and 4 deletions. This is not a number of a command's output and I do not count it as a mismatch.\n\n## Criteria\n- `npm run check` passes in `micelio-cms`: **pass** (exit 0, numbers above).\n- The criteria of `micelio` and `micelio-plugin-core` (tests, the ADR grep, `blocks:generate`, e2e, perf): not tried, they belong to the second and third pull requests.\n- \"Verified by the maintainer on the stack\": not tried: run by the master.\n\n## Could not verify\n- The stack run (`compose.demo.yml`) and `npm run test:upgrade` are the maintainer's.\n- `tests/frontend-queries.test.ts` skips here (no sibling `../micelio`), which matches the draft.\n\n**Mismatches: 0.**\n"
+  },
+  {
+    "id": 7128042315,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T09:54:06Z",
+    "updated_at": "2026-11-24T09:54:06Z",
+    "body": "tokens | 2026-11-24 | bogd3v/micelio-cms#448 | reviewer | 1 | 80737 | 7364 | 745921\ntokens | 2026-11-24 | bogd3v/micelio-cms#448 | verifier | 1 | 59416 | 6536 | 875318"
+  },
+  {
+    "id": 7128092252,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T09:56:21Z",
+    "updated_at": "2026-11-24T09:56:21Z",
+    "body": "**Round 2 (master): sent to the worker** (first pull request). Gate 3 of round 1 red (I1: `docs/architecture/pages.md` and the `strapi-content-type` skill list the page sections zone without `shared.code`); gate 4 passed. Red rounds of the first pull request so far: 1 of 3."
+  },
+  {
+    "id": 7128283082,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T10:04:40Z",
+    "updated_at": "2026-11-24T10:04:40Z",
+    "body": "factory-log | 2026-11-24 | bogd3v/micelio-cms#448 | the sentences of `docs/architecture/pages.md` and the `strapi-content-type` skill that list the members of the page sections zone missed the new `shared.code`, and `docs-hits` did not flag them (round 1, I1) | lint | -\n"
+  },
+  {
+    "id": 7131294793,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T12:20:09Z",
+    "updated_at": "2026-11-24T12:20:09Z",
+    "body": "**Gate 2 (master): passed** (first pull request, round 2). I1 fixed in `docs/architecture/pages.md` and `.claude/skills/strapi-content-type/SKILL.md`; sections, status paths (19), `lint-draft --logs`, `docs-hits`, the lane (fits `full`), 366 changed lines; `npm run check` exit 0 in the `node:22` image after the last change (1607 passed). Gates 3 and 4 are the next session's (session m31 ended at 4 merged pull requests)."
+  },
+  {
+    "id": 7131295348,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T12:20:11Z",
+    "updated_at": "2026-11-24T12:20:11Z",
+    "body": "tokens | 2026-11-24 | bogd3v/micelio-cms#448 | worker | 2 | 74243 | 3691 | 371535"
+  },
+  {
+    "id": 7131320789,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T12:21:16Z",
+    "updated_at": "2026-11-24T12:21:16Z",
+    "body": "Progress updated by the master (end of session m31: what is in flight and where). Before and after:\n\n```diff\n--- before\n+++ after\n@@ -49,9 +49,9 @@\n \n ### Progress\n \n-Nothing yet.\n+First pull request (`micelio-cms`), in flight at the end of session m31 (2026-11-24): worktree `/home/alejo9420/Git/wt-c448` (branch `feat/factory-448`, uncommitted, on micelio-cms main `194ee04`), packet `/home/alejo9420/Git/factory/packets/c448`, draft `/home/alejo9420/Git/factory/packets/c448/draft.md`. `shared.code` in both zones (`code`, `language` from micelio's highlighter list, `filename`, `highlight`, `caption`, `blockId`), its response shapes, the demo showcase section and `shared.code` in the component list of the boot migration `src/migrations/block-ids.ts` (the maintainer approved that line, and the seed and request edits of the response-field tests and the `section-options` list, on 2026-11-23). Round 1: gate 3 red (I1, the page sections zone lists in `docs/architecture/pages.md` and the `strapi-content-type` skill), gate 4 passed. Round 2: I1 fixed; gate 2 passed (`npm run check` green in the `node:22` image). Next: gates 3 and 4 of round 2 (gate 3 a reread on sonnet: round 1 had 0 Blocking).\n \n \n \n ---\n-_Generated by [Claude Code](https://claude.ai/code)_\n+_Generated by [Claude Code](https://claude.ai/code)_\n\\ No hay ningún carácter de nueva línea al final del archivo\n```\n"
+  },
+  {
+    "id": 7134650919,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T14:36:24Z",
+    "updated_at": "2026-11-24T14:36:24Z",
+    "body": "**Gate 3, round 2 (g3-reread-c448-code-r2)** · 0 Blocking, 0 Important (first pull request; reread on sonnet, G3.5)\n\n# Review, round 2 (reread)\n\n**Verdict: Pass**\n\nNo Blocking, no Important findings.\n\nI1 is resolved. `docs/architecture/pages.md:5` now lists `shared.code` beside `shared.rich-text`. It says neither has `tone` or `align`, and that only `shared.rich-text` is unrendered. `.claude/skills/strapi-content-type/SKILL.md:137` now also allows `shared.code`. These two sentences are the only hunks that changed since `previous.patch`. The rest of the diff differs only in hunk headers.\n\nDraft, \"Instructions that were wrong or missing\": all three lines are about the issue and end `reported to the master`. That is the correct ending.\n"
+  },
+  {
+    "id": 7134651615,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T14:36:25Z",
+    "updated_at": "2026-11-24T14:36:25Z",
+    "body": "**Gate 4, round 2 (g4-verify-c448-code-r2)** · 0 mismatches (first pull request)\n\n# Gate 4 report: bogd3v/micelio-cms#448, round 2 (branch feat/factory-448)\n\nClean copy: a local clone at merge base 194ee04, with the worktree diff applied and the untracked files copied. The SSH clone of origin hung, so I cloned from the worktree's own object store. Reviewer's findings were not given or read.\n\nRuns in the `node:22` image through `factory-slot.sh run --pool heavy`, `JEST_MAX_WORKERS=2`, no `.env`. The container needed `--network host` (the default bridge made `npm ci` fail with FETCH_ERROR) and no `--user` (rootless Docker).\n\n| Command | Number | Reported | Got |\n|---|---|---|---|\n| `npm ci && npm run check` | exit | 0 | 0 |\n| | Tests passed | 1607 | 1607 |\n| | Tests skipped | 9 | 9 |\n| | Tests total | 1616 | 1616 |\n| | Suites passed | 129 | 129 |\n| | Suites skipped | 1 | 1 |\n| | Suites total | 130 | 130 |\n| `npx jest tests/code-block.test.ts` | exit | 0 | 0 |\n| | Tests | 7 passed, 7 total | 7 passed, 7 total |\n| `npx jest tests/response-fields tests/block-ids tests/code-block.test.ts tests/section-options.test.ts tests/demo` | exit | 0 | 0 |\n| | Suites | 14 passed, 14 total | 14 passed, 14 total |\n| | Tests | 176 passed, 176 total | 176 passed, 176 total |\n| revert-proof (`npx jest tests/code-block.test.ts tests/response-fields-articles.test.ts`, base 194ee04) | result | proven | proven |\n| | base-code run exit | 1 | 1 |\n| | Suites failed | 2 of 2 | 2 of 2 |\n| | Tests failed | 47 of 47 | 47 of 47 |\n| | the 7 `tests/code-block.test.ts` cases | each fails | each fails (`Model shared.code not found`) |\n\nLogs: every command of the Tests section has a file in `logs/` (`npm-run-check.log`, `jest-code-block.log`, `jest-touched.log`, `revert-proof.log`, `revert-proof-raw.log`). The numbers in those logs equal the draft's.\n\nMy own logs are in `/home/alejo9420/Git/factory/tmp/v448logs/`.\n\nAn earlier revert-proof run printed `proven` only because `node_modules` was missing in the container (`Cannot find module 'esbuild'`). I discarded it and reran with the copy's `node_modules` mounted. The result above is from the rerun.\n\n## Criteria\n- `npm run check` passes in `micelio-cms`: **pass** (exit 0, numbers above).\n- Named tests fail without the change: **pass** (`proven`, all 7 cases of `tests/code-block.test.ts` fail on the base).\n- The `micelio` and `micelio-plugin-core` criteria belong to the other pull requests: not tried here.\n- Verified by the maintainer on the stack (`compose.demo.yml`, `npm run test:upgrade`): not tried: run by the master.\n\n## Could not verify\n- The maintainer's stack criterion (above).\n- `tests/frontend-queries.test.ts` skips here too (no `../micelio` sibling), so its comparison with micelio `main` was not run. My run shows the same 1 skipped suite.\n- The `micelio` renderer, the highlighter and the `highlight` bounds check: other pull requests.\n\n**Mismatches: 0.**\n"
+  },
+  {
+    "id": 7134652470,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T14:36:27Z",
+    "updated_at": "2026-11-24T14:36:27Z",
+    "body": "tokens | 2026-11-24 | #448 | reviewer | 2 | 33030 | 1345 | 69347\ntokens | 2026-11-24 | #448 | verifier | 2 | 71630 | 13070 | 2397202\n"
+  },
+  {
+    "id": 7134667270,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T14:37:00Z",
+    "updated_at": "2026-11-24T14:37:00Z",
+    "body": "**Round 2 (master): gates 3 and 4 green; held before gate 5** (first pull request; session m32, 2026-11-24). Reread 0 Blocking, 0 Important; verifier 0 mismatches; no criterion is run by the master on the host; `lint-lane --diff … --lane full` fits; `git status --short` lists only the 19 paths the draft names; no commit on the branch. micelio-cms `main` moved to `a80ebd6` (#528, this milestone's #444 part 1) after the branch's base `194ee04`: the diff applies on `main` except `docs/security/response-fields.md`, which conflicts. Back to a worker, once a worker slot is free: move the change onto micelio-cms `main` and rerun its evidence; then gate 2, a reread and gate 4 on the new diff."
+  },
+  {
+    "id": 7135062998,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T14:51:28Z",
+    "updated_at": "2026-11-24T14:51:28Z",
+    "body": "**Round 3 (master): worker started** (first pull request; session m32, 2026-11-24). Maintainer (in the master's session: \"start the #448 rebase\"). Worker `g2-build-c448-code` (sonnet) in `wt-c448`: move the uncommitted change onto micelio-cms `main` `a80ebd6`, resolve the conflict in `docs/security/response-fields.md`, rerun the evidence. Then gate 2, a reread and gate 4 on the new diff. Red rounds of the first pull request so far: 1 of 3 (this round is not a red one)."
+  },
+  {
+    "id": 7136062476,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T15:27:36Z",
+    "updated_at": "2026-11-24T15:27:36Z",
+    "body": "**Gate 2 (master): passed** (first pull request, round 3; session m32). The change is on micelio-cms `main` `a80ebd6` (merge base `a80ebd6`); sections, status paths (19, each named in the draft), `lint-draft --logs`, `docs-hits` (no hit), the lane (`lint-lane --diff … --lane full`: fits), 366 changed lines, every named log with its exit file and newer than the last change, no commit on the branch, the issue body not edited since the freeze. Next: gate 3 (a reread on sonnet: round 2 had 0 Blocking) and gate 4."
+  },
+  {
+    "id": 7136086502,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T15:28:28Z",
+    "updated_at": "2026-11-24T15:28:28Z",
+    "body": "**Gate 3, round 3 (g3-reread-c448-code-r3)** · 0 Blocking, 0 Important (first pull request; reread on sonnet, G3.5)\n\nReread against `previous.patch`. The only changes are the merge-base moving to `a80ebd6` (index hashes, hunk offsets +2 in `src/constants/response-fields/pages.ts`, `types/generated/*`) and the `pages.find` row of `docs/security/response-fields.md` (the column counts 148 to 150, with the base column 146 to 148, so both sides moved by the same two). No hunk of the worker's own text changed. The round before had no Blocking or Important finding to re-check.\n\n## 1. Correctness and edge cases\n\nNothing found in the changed hunks.\n\n## 2. Contracts and the version bump\n\nNothing found.\n\n## 3. Security and permissions\n\nNothing found.\n\n## 4. Tests that would fail without the change\n\nNothing found.\n\n## 5. Documents the change made false\n\nNothing found. The `pages.find` row is the generated table, re-rendered after the rebase.\n\n## 6. Scope\n\nNothing found. The \"Instructions that were wrong or missing\" lines are all issue lines ending `reported to the master`, as required.\n\nVerdict: Pass\n"
+  },
+  {
+    "id": 7141912991,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T19:18:49Z",
+    "updated_at": "2026-11-24T19:18:49Z",
+    "body": "**Gate 4, round 3 (g4-verify-c448-code-r3)** · 0 mismatches (first pull request)\n\n# Gate 4 report: #448 first pull request (micelio-cms, branch feat/factory-448, round 3)\n\nMerge base a80ebd6d367cf73da136286689f88023ea81b8fe (= origin/main). Clean copy: fresh clone at the base, `git diff --binary` applied, `git add -A`, no `.env`, `npm ci` fresh in `node:22` via `factory-slot.sh run --pool heavy`, `JEST_MAX_WORKERS=2`. The reviewer's findings were not given and not read.\n\n| Command | Number | Reported | Got |\n|---|---|---|---|\n| `npm ci && npm run check` | exit | 0 | 0 |\n| | Tests passed | 1608 | 1608 |\n| | Tests skipped | 9 | 9 |\n| | Tests total | 1617 | 1617 |\n| | Suites passed | 129 | 129 |\n| | Suites skipped | 1 | 1 |\n| | Suites total | 130 | 130 |\n| `npx jest tests/code-block.test.ts` | exit | 0 | 0 |\n| | Tests | 7 passed, 7 total | 7 passed, 7 total |\n| `npx jest tests/response-fields tests/block-ids tests/code-block.test.ts tests/section-options.test.ts tests/demo` | exit | 0 | 0 |\n| | Suites | 14 passed | 14 passed |\n| | Tests | 177 passed | 177 passed |\n| revert-proof (`tests/code-block.test.ts`, `tests/response-fields-articles.test.ts`) | result | proven | proven |\n| | base-code run | 2 suites failed, 47 tests failed | 2 suites failed, 47 tests failed |\n\nLogs: every command of the Tests section has a log and exit file in `logs/` (npm-run-check, jest-code-block, jest-touched, revert-proof, revert-proof-raw); their numbers equal the draft's and my own.\nMy first revert-proof attempt mounted the clean copy instead of the scratch copy and printed `not proven`; that was my invocation (the container ran the unreverted copy). Rerun with the scratch copy mounted: `proven`.\n\n## Criteria\n- `npm run check` passes in micelio-cms: pass (exit 0, numbers above).\n- Named tests of this part (`tests/code-block.test.ts`, the response-fields cases): fail on the base's code, pass with the change: pass.\n- Criteria for `micelio` and `micelio-plugin-core` (their tests, the ADR grep, `blocks:generate`, mock-shape, specimen, perf): not tried: other pull requests, not in this worktree.\n- \"Verified by the maintainer on the stack\": not tried: run by the master.\n\n## Not verified\n- `tests/frontend-queries.test.ts` skips (no `../micelio`), as the draft says; same skip count here.\n- The stack (compose.demo.yml, `test:upgrade`): maintainer's.\n\n**Mismatches: 0.**\n"
+  },
+  {
+    "id": 7141913679,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T19:18:50Z",
+    "updated_at": "2026-11-24T19:18:50Z",
+    "body": "tokens | 2026-11-24 | #448 | worker | 3 | 53410 | 8275 | 868243\ntokens | 2026-11-24 | #448 | reviewer | 3 | 35300 | 1796 | 147568\ntokens | 2026-11-24 | #448 | verifier | 3 | 56928 | 7561 | 1124463\n"
+  },
+  {
+    "id": 7142017622,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T19:23:02Z",
+    "updated_at": "2026-11-24T19:23:02Z",
+    "body": "Progress updated by the master:\n\n```diff\n--- /home/alejo9420/Git/factory/packets/c448/progress-1795548175/before.md\t2026-11-24 14:22:56.396839611 -0500\n+++ /home/alejo9420/Git/factory/packets/c448/progress-1795548175/after.md\t2026-11-24 14:22:57.033249605 -0500\n@@ -49,9 +49,10 @@\n \n ### Progress\n \n-First pull request (`micelio-cms`), in flight at the end of session m31 (2026-11-24): worktree `/home/alejo9420/Git/wt-c448` (branch `feat/factory-448`, uncommitted, on micelio-cms main `194ee04`), packet `/home/alejo9420/Git/factory/packets/c448`, draft `/home/alejo9420/Git/factory/packets/c448/draft.md`. `shared.code` in both zones (`code`, `language` from micelio's highlighter list, `filename`, `highlight`, `caption`, `blockId`), its response shapes, the demo showcase section and `shared.code` in the component list of the boot migration `src/migrations/block-ids.ts` (the maintainer approved that line, and the seed and request edits of the response-field tests and the `section-options` list, on 2026-11-23). Round 1: gate 3 red (I1, the page sections zone lists in `docs/architecture/pages.md` and the `strapi-content-type` skill), gate 4 passed. Round 2: I1 fixed; gate 2 passed (`npm run check` green in the `node:22` image). Next: gates 3 and 4 of round 2 (gate 3 a reread on sonnet: round 1 had 0 Blocking).\n-\n-\n+- [x] `micelio-cms`, first pull request: bogd3v/micelio-cms#529 (open, `Refs #448`), commit `9ca6f75` on micelio-cms main `a80ebd6`. Component `shared.code` (`code`, `language`, `filename`, `highlight`, `caption`, `blockId`) in `article.blocks` and `page.sections`, ids filled by the boot migration of #440, response shapes, generated types, demo showcase section; `npm run check` green in the `node:22` image (1608 passed, 9 skipped). Three rounds: round 1 gate 3 red (I1, the page sections zone lists in `docs/architecture/pages.md` and the `strapi-content-type` skill); round 2 I1 fixed; round 3 moved onto `a80ebd6` (#528), conflict in `docs/security/response-fields.md` resolved. Gate 3 reread and gate 4 green; the maintainer's stack check passed.\n+- [ ] `micelio-plugin-core`, second pull request (starts after #529 merges).\n+- [ ] `micelio`, third pull request, with ADR-0018 amendment A5.\n+- [ ] Verified by the maintainer on the stack (the first pull request's part done; the full stack with the `micelio` branch remains).\n \n ---\n _Generated by [Claude Code](https://claude.ai/code)_\n```\n"
+  },
+  {
+    "id": 7142246452,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T19:32:33Z",
+    "updated_at": "2026-11-24T19:32:33Z",
+    "body": "Progress updated by the master:\n\n```diff\n--- /home/alejo9420/Git/factory/packets/c448/progress-1795548747/before.md\t2026-11-24 14:32:28.437955522 -0500\n+++ /home/alejo9420/Git/factory/packets/c448/progress-1795548747/after.md\t2026-11-24 14:32:29.072839115 -0500\n@@ -49,8 +49,8 @@\n \n ### Progress\n \n-- [x] `micelio-cms`, first pull request: bogd3v/micelio-cms#529 (open, `Refs #448`), commit `9ca6f75` on micelio-cms main `a80ebd6`. Component `shared.code` (`code`, `language`, `filename`, `highlight`, `caption`, `blockId`) in `article.blocks` and `page.sections`, ids filled by the boot migration of #440, response shapes, generated types, demo showcase section; `npm run check` green in the `node:22` image (1608 passed, 9 skipped). Three rounds: round 1 gate 3 red (I1, the page sections zone lists in `docs/architecture/pages.md` and the `strapi-content-type` skill); round 2 I1 fixed; round 3 moved onto `a80ebd6` (#528), conflict in `docs/security/response-fields.md` resolved. Gate 3 reread and gate 4 green; the maintainer's stack check passed.\n-- [ ] `micelio-plugin-core`, second pull request (starts after #529 merges).\n+- [x] `micelio-cms`, first pull request: bogd3v/micelio-cms#529 (`Refs #448`), merged 2026-11-24 as `c7afe9e`. Component `shared.code` (`code`, `language`, `filename`, `highlight`, `caption`, `blockId`) in `article.blocks` and `page.sections`, ids filled by the boot migration of #440, response shapes, generated types, demo showcase section; `npm run check` green in the `node:22` image (1608 passed, 9 skipped). Three rounds: round 1 gate 3 red (I1, the page sections zone lists in `docs/architecture/pages.md` and the `strapi-content-type` skill); round 2 I1 fixed; round 3 moved onto `a80ebd6` (#528), conflict in `docs/security/response-fields.md` resolved. Gate 3 reread and gate 4 green; the maintainer's stack check passed.\n+- [ ] `micelio-plugin-core`, second pull request: next, from micelio-plugin-core `main`.\n - [ ] `micelio`, third pull request, with ADR-0018 amendment A5.\n - [ ] Verified by the maintainer on the stack (the first pull request's part done; the full stack with the `micelio` branch remains).\n \n```\n"
+  },
+  {
+    "id": 7142258944,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T19:33:04Z",
+    "updated_at": "2026-11-24T19:33:04Z",
+    "body": "**Part 2 (master): worker started** (second pull request, `micelio-plugin-core`; session m32, 2026-11-24). The first pull request merged (bogd3v/micelio-cms#529, `c7afe9e`). Worker `g2-build-pc448-code` (sonnet) in `wt-pc448`, branch `feat/factory-448` from plugin-core `origin/main` `b214f89`. Lane `full`. Freeze 2026-11-24T19:32:33Z."
+  },
+  {
+    "id": 7142678308,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T19:51:07Z",
+    "updated_at": "2026-11-24T19:51:07Z",
+    "body": "**Round 1 (master): the maintainer's answer** (second pull request; session m32). The worker asked before editing three existing tests that the 20th block breaks, and about the group of `code`. The maintainer (2026-11-24, in the master's session: \"approve the three test edits, keep group both\"): approved, `CATALOGUE` of `test/blocks.test.ts` gets `code`; the `width` list of `test/block-options.test.ts` gets `code`; the count change of `test/strapi/block-settings.test.ts` > \"lists every block with its setting…\" (anything beyond the count goes back to the maintainer). `code` keeps `group: 'both'`, with `width: full` offered in articles."
+  },
+  {
+    "id": 7143136632,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T20:10:08Z",
+    "updated_at": "2026-11-24T20:10:08Z",
+    "body": "**Round 1 (master): the maintainer's answer** (second pull request; session m32). `shared.code` joins the micelio-cms components fixture of plugin-core, which breaks the count of `test/blocks.test.ts` > \"accounts for the 34 components of the fixture\". The maintainer (2026-11-24, in the master's session: \"approve both pc448 test edits\"): approved, that test's title and `toHaveLength` become 35, and the title \"has exactly the 19 blocks of the catalogue …\" says 20."
+  },
+  {
+    "id": 7143948167,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T20:42:28Z",
+    "updated_at": "2026-11-24T20:42:28Z",
+    "body": "**Gate 2 (master): sent back** (second pull request, round 1; a bounce, not one of the three rounds; session m32). Sections, status paths (23), `lint-draft --logs`, `docs-hits` (no hit), the lane (`lint-lane --diff … --lane full`: fits) and the freeze pass. 635 changed lines (558 without the generated `contract/blocks.schema.json`); the draft's reason: 221 are the two new suites, 94 the fixture type and component and 47 the fixture entry, the code, rules and error about 190. Two problems: micelio-plugin-core `main` moved to `bc47e64` (#264, this milestone's #444 part 2) after the base `b214f89`, and the change conflicts with it in `docs/blocks.md` and `test/block-options.test.ts`; and the named `logs/npm-ci.log` is older than the last change. Back to the worker: move the change onto `bc47e64`, rerun the evidence."
+  },
+  {
+    "id": 7144303143,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T20:58:21Z",
+    "updated_at": "2026-11-24T20:58:21Z",
+    "body": "**Gate 2 (master): passed** (second pull request, round 1, after two bounces; session m32). On micelio-plugin-core `main` `bc47e64` (merge base `bc47e64`): sections, status paths (23, each named in the draft), `lint-draft --logs`, `docs-hits` (no hit), the lane (`lint-lane --diff … --lane full`: fits), every named log with its exit file from the same run and newer than the last change, no commit, the issue body not edited since the freeze. 635 changed lines (558 without the generated `contract/blocks.schema.json`); the draft's reason: 221 are the two new suites, 94 the fixture type and component and 47 the fixture entry, the code, rules and error about 190. The edits of existing tests are the five the maintainer approved. Next: gates 3 and 4."
+  },
+  {
+    "id": 7144342209,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T21:00:06Z",
+    "updated_at": "2026-11-24T21:00:06Z",
+    "body": "**Gate 3, round 1 (g3-review-pc448-code)** · 0 Blocking, 1 Important (second pull request)\n\n# Gate 3 — blind review, bogd3v/micelio-cms#448 (micelio-plugin-core, second pull request)\n\nWorktree `/home/alejo9420/Git/wt-pc448`, branch `feat/factory-448`, diff against `bc47e64` (merge base with `origin/main`), the staged-new files included. Read: the issue body, `decisions.md` (highlight.js and its 14 languages; the approved edits to existing tests, `group: 'both'` kept), `AGENTS.md`, the `site-scope` middleware, `block-options/documents.ts`, `site-export/import-plan.ts`, `contract/strapi.ts`, `admin/src/utils/builder/fields.ts`, the sibling fixture `review-wall`, `docs/blocks.md`, `docs/api.md`, `docs/operate/manual-testing.md`.\n\n## 1. Correctness and edge cases\n\nNothing found. `findHighlightViolation` (`server/src/code-highlight/rules.ts:21-67`) handles `null` or absent values, a value that is not a list, non-integers, 0 and negatives, strings, and a `highlight` with no `code`. It counts lines the same way for `\\n`, `\\r\\n` and `\\r`, and does not count a final line break as a line. It runs on every write path: the document service middleware on `create`, `update` and `clone`, and the dry run and the apply of an import (`import-plan.ts:295-302`). The admin builder leaves the new `json` attribute alone (`fieldsOf` skips types it does not handle), and `contract/strapi.ts` passes the `{ type: 'json' }` annotation through unchanged. That annotation matches the fixture.\n\n## 2. Contracts and the version bump\n\nNothing found. Adding a block is a MINOR of the block contract (ADR-0018, section 2). `contract/blocks.schema.json` and the reference in `docs/blocks.md` were regenerated with it. Before 1.0.0 a MINOR raises `z`, and `AGENTS.md` puts the bump in the `chore(release)` pull request. The fixture was moved to micelio-cms `c7afe9e`, the merge of #529 that the issue's Progress names. `group: 'both'` with `width` in articles is the maintainer's decision.\n\n## 3. Security and permissions\n\nNothing found. No permission changed. The routes of the `snippet` test fixture build one config object per action, as the other fixtures do.\n\n## 4. Tests that would fail without the change\n\nNothing found. `test/strapi/code-block.test.ts` contains the criterion the issue names, \"refuses a highlighted line outside the code\". Without the rule the save answers 201 and the test fails. `code-block-import.test.ts` runs the dry run first, and the dry run writes nothing, so that test fails without the check in `import-plan.ts`. Five edits change existing tests: in `test/blocks.test.ts` the `CATALOGUE` row, the title saying 20, and 34 becoming 35 in the title and `toHaveLength`; the `width` list in `test/block-options.test.ts`; and `toHaveLength(20)` in `test/strapi/block-settings.test.ts`. The maintainer approved each of them in `decisions.md`. No other existing test was edited.\n\n## 5. Documents the change made false\n\nI1. Important: `docs/operate/manual-testing.md:594-597`: the walkthrough of the Blocks page still says \"The table lists the 19 blocks of the catalogue\", \"0 disabled on default · 19 enabled\" and \"`PALETTE` lists 19 ids\", and step 3 still says \"18 enabled\" and \"lists 18 ids\". The catalogue now has 20 entries, and `GET /micelio/blocks?site=` lists them all (the block-settings suite now expects 20). Fix: change these to 20 and 19.\n\nS1. Suggestion: `server/src/middlewares/site-scope.ts:36-47`: the TSDoc of `siteScope` lists every problem code the middleware answers, but the diff adds the `CodeHighlightError` branch (line 160) without adding `codeHighlightInvalid` to that list. Fix: add \"a `code` block that highlights a line outside its code answers `codeHighlightInvalid`, naming the position, the line and the lines\".\n\n## 6. Scope\n\nNothing found. Two things go beyond the catalogue entry, and both are needed for it. The `json` field builder in `contract/fields.ts` is how `highlight` is declared. The `snippet` fixture type and `shared.code.json` in the test app follow the existing pattern (`review-wall`, `export: 'never'`).\n\n## Instructions that were wrong or missing (draft)\n\nThe three lines are well formed. The two `issue:` lines end \"reported to the master\". The `AGENTS.md` line ends \"fixed in AGENTS.md\", and the diff touches `AGENTS.md`. No correction is missing.\n\nNo instruction was found in the issue, the diff, the code comments or the draft that tried to change how the review is done.\n\n## Verdict\n\n**Red**: 0 Blocking, 1 Important (I1), 1 Suggestion.\n"
+  },
+  {
+    "id": 7144342818,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T21:00:07Z",
+    "updated_at": "2026-11-24T21:00:07Z",
+    "body": "factory-log | 2026-11-24 | bogd3v/micelio-cms#448 | `docs/operate/manual-testing.md` of micelio-plugin-core still counted 19 blocks (19/18 enabled) after the 20th block joined the catalogue, and `docs-hits` did not flag it (second pull request, round 1, I1) | lint | -\n"
+  },
+  {
+    "id": 7145431348,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T21:49:15Z",
+    "updated_at": "2026-11-24T21:49:15Z",
+    "body": "**Gate 4, round 1 (g4-verify-pc448-code)** · 0 mismatches (second pull request)\n\n# Gate 4 report: micelio-plugin-core, feat/factory-448 (bogd3v/micelio-cms#448)\n\nReviewer's findings: not given, not read. Clean copy: fresh clone at bc47e64 plus the diff and the 7 untracked files (same file set as the worktree). Stack: the `node:22` image on Podman (root, no `--user`), `VITEST_MAX_WORKERS=2`, through `factory-slot.sh run --pool heavy`, `git init && git add -A` in the copy, `npm ci` from scratch.\n\n| Command | Number | Reported | Got |\n|---|---|---|---|\n| `npm ci` | exit | 0 (log present) | 0 |\n| `npm run blocks:generate` | exit / diff | 0, no further diff (log present) | 0, `git diff` after it empty |\n| `npm run lint` | exit | 0 (log present) | 0 |\n| `npx vitest run test/strapi/code-block.test.ts test/strapi/code-block-import.test.ts --maxWorkers=2` | exit | 0 | 0 |\n| same | test files passed | 2 | 2 |\n| same | tests passed | 7 | 7 |\n| `npm run check` | exit | 0 | 0 |\n| same | test files passed | 104 (104) | 104 (104) |\n| same | tests passed | 1428 (1428) | 1428 (1428) |\n| same | failed | 0 | 0 |\n| revert-proof (the draft's command) | result | `proven`, exit 1 | `proven`, exit 1 |\n| same | tests | 4 failed, 3 passed (7) | 4 failed, 3 passed (7) |\n\nEvery command has a log in `logs/` (npm-ci, blocks-generate, lint, code-block-tests, npm-run-check, revert-proof, revert-proof-result, each with a `.exit` file).\n\nNote on revert-proof: a first run on the host (Node 24) gave `proven` but \"7 skipped\", because the copy's `better-sqlite3` is built for Node 22 (\"Module did not self-register\"). That was an environment fault, not a result. I reran it in the `node:22` container: `proven`, and the four named tests fail without the change:\n- `code-block-import > refuses a line outside the code, in the dry run and in the import, and writes nothing`\n- `code-block > refuses a highlighted line outside the code`\n- `code-block > refuses a highlighted line when the code is empty or absent`\n- `code-block > refuses an update that sets a bad line and keeps the stored page`\n\n## Criteria\n\n- `test/strapi/code-block.test.ts > \"refuses a highlighted line outside the code\"`: pass. It passes in the 7/7 run and fails without the change (revert-proof).\n- `npm run check` passes in `micelio-plugin-core`: pass (exit 0, 104 files, 1428 tests).\n- `npm run blocks:generate` leaves no diff, and `npm run lint` reports no drift: pass.\n- Criteria of `micelio-cms` and `micelio` (nuxt tests, ADR grep, e2e, perf): not tried, they belong to other repositories.\n- Verified by the maintainer on the stack: not tried, run by the master.\n\n## Could not verify\n\n- The maintainer's stack check (`compose.demo.yml` with the `micelio` branch) and `npm run test:upgrade`: the draft leaves them to the maintainer, and I did not try them.\n- `npm run test:admin`: the draft says it was not run because no admin file changed. I did not run it either. It is not an acceptance criterion, and `npm run check` is green.\n- The declared cost of the block is a placeholder (the draft says so). Not measured here.\n\n**Mismatches: 0.**\n"
+  },
+  {
+    "id": 7145431876,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T21:49:16Z",
+    "updated_at": "2026-11-24T21:49:16Z",
+    "body": "tokens | 2026-11-24 | #448 | worker | 1 | 122760 | 35490 | 6147748\ntokens | 2026-11-24 | #448 | reviewer | 1 | 77932 | 8597 | 1101880\ntokens | 2026-11-24 | #448 | verifier | 1 | 62779 | 6520 | 859223\n"
+  },
+  {
+    "id": 7145432975,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T21:49:19Z",
+    "updated_at": "2026-11-24T21:49:19Z",
+    "body": "**Round 2 (master): sent to the worker** (second pull request; session m32). Gate 3 of round 1 red (I1: `docs/operate/manual-testing.md:594` still counts 19 blocks); gate 4 passed (0 mismatches). Red rounds of the second pull request so far: 1 of 3."
+  },
+  {
+    "id": 7145744749,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:03:29Z",
+    "updated_at": "2026-11-24T22:03:29Z",
+    "body": "**Gate 2 (master): passed** (second pull request, round 2; session m32). On plugin-core `main` `bc47e64`: I1 fixed in `docs/operate/manual-testing.md` (the only hunk changed since round 1); sections, status paths (24, each named in the draft), `lint-draft --logs`, `docs-hits` (no hit), the lane (fits `full`), 643 changed lines (the round 1 reason holds), every named log with its exit file from the same run, no commit, the freeze. Next: gate 3 (a reread on sonnet against I1) and gate 4."
+  },
+  {
+    "id": 7145756829,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:04:01Z",
+    "updated_at": "2026-11-24T22:04:01Z",
+    "body": "**Gate 3, round 2 (g3-reread-pc448-code-r2)** · 0 Blocking, 0 Important (second pull request; reread on sonnet, G3.5)\n\n# Reread, round 2\n\nOnly change since previous.patch: `docs/operate/manual-testing.md` (Blocks page walkthrough, steps 2-3). I1 is fixed: 20 blocks, \"0 disabled · 20 enabled\", `PALETTE` 20 ids; after Hero off \"1 disabled · 19 enabled\", 19 ids. Consistent with `AGENTS.md` and `docs/blocks.md` (20 entries). The two remaining \"19\" are the correct post-Hero values.\n\n## 1. Correctness and edge cases\nNothing found.\n## 2. Contracts and the version bump\nNothing found.\n## 3. Security and permissions\nNothing found.\n## 4. Tests that would fail without the change\nNothing found.\n## 5. Documents the change made false\nNothing found; I1 resolved.\n## 6. Scope\nNothing found.\n\nInstructions that were wrong or missing: the AGENTS.md line ends `fixed in AGENTS.md`, which the diff touches; the issue lines end `reported to the master`. Correct.\n\nVerdict: Pass\n"
+  },
+  {
+    "id": 7146123938,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:21:11Z",
+    "updated_at": "2026-11-24T22:21:11Z",
+    "body": "**Gate 4, round 2 (g4-verify-pc448-code-r2)** · 0 mismatches (second pull request)\n\n# Gate 4 report: micelio-plugin-core, issue micelio-cms#448 (round 2)\n\nClean copy: fresh clone at merge base `bc47e64` (= `origin/main`), the worktree's diff applied, the 5 untracked paths copied. Stack: the `node:22` image (Podman), `npm ci` and the commands via `factory-slot.sh run`, as AGENTS.md names. The reviewer's findings were not given and not read.\n\n| Command | Number | Reported | Got |\n|---|---|---|---|\n| `npm ci` | exit | 0 | 0 (log `logs/npm-ci.log` exists) |\n| `npm run blocks:generate` | exit / further diff | 0 / none | 0 / none (`git diff` empty after it) |\n| `npm run lint` | exit | 0 | 0 |\n| `npx vitest run test/strapi/code-block.test.ts test/strapi/code-block-import.test.ts --maxWorkers=2` | exit | 0 | 0 |\n| same | files passed | 2 | 2 |\n| same | tests passed | 7 | 7 |\n| `npm run check` | exit | 0 | 0 |\n| `npm run check` | test files passed | 104 (104) | 104 (104) |\n| `npm run check` | tests passed | 1428 (1428) | 1428 (1428) |\n| `npm run check` | failed | 0 | 0 |\n| revert-proof (draft's command, on the merge base's code) | result | proven | proven |\n| revert-proof | test files failed | 2 (2) | 2 (2) |\n| revert-proof | tests | 4 failed / 3 passed (7) | 4 failed / 3 passed (7) (third run, see note) |\n\nEvery Tests command has its log in `logs/`. No command was \"not run\" (all are repository commands). The revert-proof command is shown inline in the draft; its logs `revert-proof.log` and `revert-proof-result.log` are present.\n\nNote on revert-proof: my first two runs printed `proven` but with `7 skipped` instead of `4 failed | 3 passed`. The build in the scratch copy hit TS2742 declaration errors, because the `node_modules` of the clean copy had been installed inside the `node:22` container. So those runs proved nothing. I swapped in a `node_modules` installed on the host (`npm ci`, Node 24) and ran it again. It gave `proven`, `2 failed (2)`, `4 failed | 3 passed (7)`. The failures are the four tests the draft names: the three in `code-block.test.ts` (`expected 201 to be 400`, `expected 200 to be 400`) and the one in `code-block-import.test.ts` (`promise resolved instead of rejecting`). The two earlier runs are a verifier-environment effect, not a mismatch with the draft. The draft's output reproduces.\n\n## Criteria\n\n- `test/strapi/code-block.test.ts > \"refuses a highlighted line outside the code\"`: **pass**. It passes in the 7/7 run, and it fails on the merge base's code (revert-proof run 3).\n- `npm run check` passes in this repository: **pass** (104 files, 1428 tests, exit 0).\n- `npm run blocks:generate` leaves no diff and `npm run lint` reports no drift: **pass**.\n- The `micelio` criteria (`MycCodeBlock.test.ts`, `codeBlock.test.ts`, the ADR-0018 `grep`, `mock-shape.spec.ts`, `theme-specimen.spec.ts`, `npm run perf`) and `npm run check` in `micelio-cms` and `micelio`: **not tried**, they belong to other repositories and pull requests. This pull request's own part is covered above.\n- The maintainer's stack check and `npm run test:upgrade`: **not tried: fixed maintainer criterion**.\n\n## Not verified\n\n- The draft says `npm run test:admin` was not run (no admin file changed). I did not run it either. The diff has no `admin/` file, and the Playwright image for the lockfile's version is not local.\n- The cost of the block (placeholder equal to `prose`) is not measured here. The draft says the `micelio` pull request measures it.\n- The draft's \"For review\" text mentions `contract/strapi.ts`, but the diff does not touch it (only `contract/fields.ts`). This is in the issue-instruction note, not in a count. It is for the reviewer.\n\nThe clean copy has no stray files from the tools (`git status` shows only the applied change). Nothing was written to the worktree.\n\n**Mismatches: 0.**\n"
+  },
+  {
+    "id": 7146124552,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:21:13Z",
+    "updated_at": "2026-11-24T22:21:13Z",
+    "body": "tokens | 2026-11-24 | #448 | worker | 2 | 5161 | 2521 | 1313106\ntokens | 2026-11-24 | #448 | reviewer | 2 | 35633 | 1301 | 114696\ntokens | 2026-11-24 | #448 | verifier | 2 | 67629 | 10664 | 1391448\n"
+  },
+  {
+    "id": 7146523165,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:41:06Z",
+    "updated_at": "2026-11-24T22:41:06Z",
+    "body": "Progress updated by the master:\n\n```diff\n--- /home/alejo9420/Git/factory/packets/c448/progress-1795560060/before.md\t2026-11-24 17:41:01.188758917 -0500\n+++ /home/alejo9420/Git/factory/packets/c448/progress-1795560060/after.md\t2026-11-24 17:41:01.784117503 -0500\n@@ -50,7 +50,7 @@\n ### Progress\n \n - [x] `micelio-cms`, first pull request: bogd3v/micelio-cms#529 (`Refs #448`), merged 2026-11-24 as `c7afe9e`. Component `shared.code` (`code`, `language`, `filename`, `highlight`, `caption`, `blockId`) in `article.blocks` and `page.sections`, ids filled by the boot migration of #440, response shapes, generated types, demo showcase section; `npm run check` green in the `node:22` image (1608 passed, 9 skipped). Three rounds: round 1 gate 3 red (I1, the page sections zone lists in `docs/architecture/pages.md` and the `strapi-content-type` skill); round 2 I1 fixed; round 3 moved onto `a80ebd6` (#528), conflict in `docs/security/response-fields.md` resolved. Gate 3 reread and gate 4 green; the maintainer's stack check passed.\n-- [ ] `micelio-plugin-core`, second pull request: next, from micelio-plugin-core `main`.\n+- [x] `micelio-plugin-core`, second pull request: bogd3v/micelio-plugin-core#266 (open, `Refs #448`), commit `ea1aaf9` on plugin-core main `bc47e64`. The catalogue gains `code` (`shared.code`, both zones; `width`; `highlight` a new `json` field kind), and a save, a clone or an import refuses a `highlight` outside the code (`codeHighlightInvalid`); `npm run check` green (104 files, 1428 tests). Two rounds: round 1 gate 3 red (I1, `docs/operate/manual-testing.md` still counted 19 blocks), round 2 I1 fixed, reread and gate 4 green; the maintainer's stack test passed. Five existing-test edits approved by the maintainer.\n - [ ] `micelio`, third pull request, with ADR-0018 amendment A5.\n - [ ] Verified by the maintainer on the stack (the first pull request's part done; the full stack with the `micelio` branch remains).\n \n```\n"
+  },
+  {
+    "id": 7146791646,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:54:56Z",
+    "updated_at": "2026-11-24T22:54:56Z",
+    "body": "**Gate 5 (master): CI red** (second pull request, bogd3v/micelio-plugin-core#266, commit `ea1aaf9`; session m32). \"Admin pages\" fails 4 of 10 cases of `test/admin/blocks-page.test.ts` (\"lists the 19 blocks, toggles one…\", \"filters by search, family and islands\", and two cases on a refused save): they count 19 blocks (`toHaveCount(19)`, \"0 disabled on default · 19 enabled\") and the page now lists 20. Every other check passes; `main` is green; the branch still merges with `main` `a514705`. Not merged. Waiting for the maintainer on the edit of those counts, which is an edit of an existing test."
+  },
+  {
+    "id": 7146793385,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:55:01Z",
+    "updated_at": "2026-11-24T22:55:01Z",
+    "body": "factory-log | 2026-11-24 | bogd3v/micelio-cms#448 | the worker left `npm run test:admin` unrun because no admin file changed, and the verifier accepted it, but a new catalogue block changes the Block catalogue page: CI's \"Admin pages\" failed 4 cases of `test/admin/blocks-page.test.ts` that count 19 blocks (second pull request, after gate 5) | skill | -\n"
+  },
+  {
+    "id": 7146839573,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T22:57:16Z",
+    "updated_at": "2026-11-24T22:57:16Z",
+    "body": "**Round 3 (master): sent to the worker** (second pull request; session m32). CI's \"Admin pages\" on #266 red (4 cases of `test/admin/blocks-page.test.ts` count 19 blocks). The maintainer (2026-11-24, in the master's session: \"approve the admin test edits\"): those counts follow the 20th block. The fix is a new uncommitted change on top of the signed-off `ea1aaf9`; then gate 2, a reread and gate 4 (with `npm run test:admin`), and a new sign-off for its commit. Red rounds of the second pull request so far: 2 of 3 (the CI red counted as one)."
+  },
+  {
+    "id": 7147205402,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T23:16:04Z",
+    "updated_at": "2026-11-24T23:16:04Z",
+    "body": "**Round 3 (master): the maintainer's answer** (second pull request; session m32). The `article` family filter of `test/admin/blocks-page.test.ts` (line 219) now lists 6 blocks, `code` among them. The maintainer (2026-11-24, in the master's session: \"(a) yes\"): approved, `toHaveCount(5)` becomes `toHaveCount(6)`."
+  },
+  {
+    "id": 7147575152,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T23:35:32Z",
+    "updated_at": "2026-11-24T23:35:32Z",
+    "body": "**Gate 2 (master): passed** (second pull request, round 3; session m32). The change since the signed-off `ea1aaf9` is one file, `test/admin/blocks-page.test.ts` (9 lines: the counts of the 20th block, the maintainer's two approvals); `npm run test:admin` exit 0 and `npm run check` exit 0 after it; `lint-draft --logs`, `docs-hits` (no hit), the lane (fits `full`); older logs marked with their round in the draft. The body edit after the freeze is the master's own Progress edit at gate 5. Next: gate 3 (a reread on sonnet) and gate 4."
+  },
+  {
+    "id": 7147587342,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-24T23:36:10Z",
+    "updated_at": "2026-11-24T23:36:10Z",
+    "body": "**Gate 3, round 3 (g3-reread-pc448-code-r3)** · 0 Blocking, 0 Important (second pull request; reread on sonnet, G3.5)\n\n# Gate 3 reread, pc448 round 3: Pass\n\nScope: hunks changed since `previous.patch` (only `test/admin/blocks-page.test.ts`) against I1.\n\nI1 is resolved. The counts follow the 20th block:\n- The `toHaveCount` calls and the \"disabled · enabled\" texts were 19 and are now 20. After the Hero toggle the text is \"1 disabled · 19 enabled\", which is 20 - 1.\n- The article family filter was 5 and is now 6. `contract/blocks.ts` has 4 `article` and 2 `both` entries (`prose`, `code`), and the family filter takes `article` and `both`.\n- No other 19 or 18 is left in the file, apart from the 19 in the text after the toggle.\n\nThe edits stay inside the maintainer's approval of 2026-11-24 (\"approve the admin test edits\"). They change the counts and one title, and they add no case and remove none.\n\nNo Blocking or Important findings. No new `path:NN` citation in a document.\n\nThe draft's \"Instructions that were wrong or missing\" section is in order: two lines end `reported to the master`, which fits the issue, and one ends `fixed in AGENTS.md`, which the diff touches.\n"
+  },
+  {
+    "id": 7148316413,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-25T00:15:21Z",
+    "updated_at": "2026-11-25T00:15:21Z",
+    "body": "**Gate 4, round 3 (g4-verify-pc448-code-r3)** · 0 mismatches (second pull request)\n\n# Gate 4 report: pc448 (code block), round 3\n\nClean copy: fresh clone at merge base bc47e64 + `git diff --binary` of the worktree (no untracked files listed; the two new folders `server/src/code-highlight/` and `test/strapi/app/src/api/snippet/` are in the diff). Not given the reviewer's findings. Check, lint and the suites ran in the `node:22` image, via `factory-slot.sh run`; `test:admin` in the Playwright v1.64.1 image (digest of `scripts/ci/playwright-image.sh`), `--ipc=host`, Podman.\n\n| Command | Number | Reported | Got |\n|---|---|---|---|\n| `npm ci` | exit | 0 (log `logs/npm-ci.log`) | 0 (inside the check run) |\n| `npm run blocks:generate` | exit / diff | 0, no further diff | 0, tree hash identical before and after |\n| `npm run lint` | exit | 0 | 0 |\n| `npx vitest run test/strapi/code-block.test.ts test/strapi/code-block-import.test.ts --maxWorkers=2` | exit | 0 | 0 |\n| same | test files passed | 2 | 2 |\n| same | tests passed | 7 | 7 |\n| `npm run check` | exit | 0 | 0 |\n| same | test files passed | 104 | 104 |\n| same | tests passed | 1428 | 1428 |\n| same | failed | 0 | 0 |\n| same | lint:licenses, lint:ee (661 files), lint:standard 2.4, lint:reference | ok | ok |\n| `npm run test:admin -- --maxWorkers=4` (Playwright image) | exit | 0 | 0 |\n| same | test files passed | 22 | 22 |\n| same | tests passed | 275 | 275 |\n| same | failed | 0 | 0 |\n| revert-proof (`code-block` and `code-block-import` suites, base bc47e64) | result | proven | proven (exit code 1 on base, deleted `code-highlight/error.ts`, `rules.ts`) |\n\nAll commands of the Tests section have a log in `logs/` (npm-ci, blocks-generate, lint, code-block-tests, npm-run-check, npm-run-test-admin, revert-proof, revert-proof-result; every `.exit` is 0).\n\nNotes on my runs:\n- `test:admin`: the image's `npm ci` cannot fetch the better-sqlite3 prebuilt for Node 26 (same as the worker reported); I installed with `npm ci --ignore-scripts` and unpacked the prebuilt tarball (v12.11.1, node-v147) fetched on the host. A first attempt without the binding failed 22 of 22 files (missing bindings: my setup, not the change); the run with the binding is the one in the table. One earlier command of mine, with an invalid image reference, ran `npm ci` on the host inside the clean copy only; I deleted `node_modules` afterwards and redid it in the image.\n- Known flaky locale suites did not fail; no rerun was needed.\n\n## Criteria\n- `test/strapi/code-block.test.ts > \"refuses a highlighted line outside the code\"`: pass (suite 7 of 7 green; revert-proof proven).\n- `npm run check` passes: pass.\n- `npm run blocks:generate` leaves no diff, `npm run lint` reports no drift: pass.\n- Fixed maintainer criterion and the criteria of `micelio` (`MycCodeBlock`, `codeBlock`, ADR grep, mock-shape, specimen, perf) and of `micelio-cms`: not tried: they belong to the other pull requests / the maintainer.\n\n## Not verified\n- The maintainer's check on the stack (`compose.demo.yml` with the `micelio` branch) and `npm run test:upgrade`: not run (the draft says the same; for the maintainer). The cost of the block is a placeholder, not measured here.\n- Worktree line-by-line test-edit approvals are the reviewer's check (gate 3).\n\n**Mismatches: 0.**\n"
+  },
+  {
+    "id": 7148316885,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-25T00:15:22Z",
+    "updated_at": "2026-11-25T00:15:22Z",
+    "body": "tokens | 2026-11-24 | #448 | reviewer | 3 | 36120 | 1989 | 192745\ntokens | 2026-11-24 | #448 | verifier | 3 | 68535 | 10877 | 1643551\n"
+  },
+  {
+    "id": 7148575322,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-25T00:30:10Z",
+    "updated_at": "2026-11-25T00:30:10Z",
+    "body": "**Gate 5 (master): the CI fix pushed** (second pull request, bogd3v/micelio-plugin-core#266; session m32). The maintainer signed off the fix (\"approved, sign off #448\", typed after the fix's diff): commit `9efb933` (`test(admin): count the 20th block on the Block catalogue page`) on top of `ea1aaf9`, pushed without amend or force. CI reruns on #266."
+  },
+  {
+    "id": 7148768705,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-25T00:41:05Z",
+    "updated_at": "2026-11-25T00:41:05Z",
+    "body": "Progress updated by the master:\n\n```diff\n--- /home/alejo9420/Git/factory/packets/c448/progress-1795567259/before.md\t2026-11-24 19:41:00.080436776 -0500\n+++ /home/alejo9420/Git/factory/packets/c448/progress-1795567259/after.md\t2026-11-24 19:41:00.621615804 -0500\n@@ -50,8 +50,8 @@\n ### Progress\n \n - [x] `micelio-cms`, first pull request: bogd3v/micelio-cms#529 (`Refs #448`), merged 2026-11-24 as `c7afe9e`. Component `shared.code` (`code`, `language`, `filename`, `highlight`, `caption`, `blockId`) in `article.blocks` and `page.sections`, ids filled by the boot migration of #440, response shapes, generated types, demo showcase section; `npm run check` green in the `node:22` image (1608 passed, 9 skipped). Three rounds: round 1 gate 3 red (I1, the page sections zone lists in `docs/architecture/pages.md` and the `strapi-content-type` skill); round 2 I1 fixed; round 3 moved onto `a80ebd6` (#528), conflict in `docs/security/response-fields.md` resolved. Gate 3 reread and gate 4 green; the maintainer's stack check passed.\n-- [x] `micelio-plugin-core`, second pull request: bogd3v/micelio-plugin-core#266 (open, `Refs #448`), commit `ea1aaf9` on plugin-core main `bc47e64`. The catalogue gains `code` (`shared.code`, both zones; `width`; `highlight` a new `json` field kind), and a save, a clone or an import refuses a `highlight` outside the code (`codeHighlightInvalid`); `npm run check` green (104 files, 1428 tests). Two rounds: round 1 gate 3 red (I1, `docs/operate/manual-testing.md` still counted 19 blocks), round 2 I1 fixed, reread and gate 4 green; the maintainer's stack test passed. Five existing-test edits approved by the maintainer.\n-- [ ] `micelio`, third pull request, with ADR-0018 amendment A5.\n+- [x] `micelio-plugin-core`, second pull request: bogd3v/micelio-plugin-core#266 (`Refs #448`), merged 2026-11-24 (commits `ea1aaf9` and the CI fix `9efb933`). The catalogue gains `code` (`shared.code`, both zones; `width`; `highlight` a new `json` field kind), and a save, a clone or an import refuses a `highlight` outside the code (`codeHighlightInvalid`); `npm run check` green (104 files, 1428 tests). Two rounds: round 1 gate 3 red (I1, `docs/operate/manual-testing.md` still counted 19 blocks), round 2 I1 fixed, reread and gate 4 green; the maintainer's stack test passed. Five existing-test edits approved by the maintainer; CI's \"Admin pages\" then failed on the 19-block counts of `test/admin/blocks-page.test.ts`, fixed in round 3 (two more approved edits) and signed off as `9efb933`.\n+- [ ] `micelio`, third pull request, with ADR-0018 amendment A5: next, from micelio `main`.\n - [ ] Verified by the maintainer on the stack (the first pull request's part done; the full stack with the `micelio` branch remains).\n \n ---\n```\n"
+  },
+  {
+    "id": 7148776039,
+    "user": {
+      "login": "ale9420"
+    },
+    "created_at": "2026-11-25T00:41:30Z",
+    "updated_at": "2026-11-25T00:41:30Z",
+    "body": "**Part 3 (master): worker started** (third pull request, `micelio`; session m32, 2026-11-24). The second pull request merged (bogd3v/micelio-plugin-core#266, `0bfd1b8`). Worker `g2-build-m448-code` (sonnet) in `wt-m448`, branch `feat/factory-448` from micelio `origin/main` `c019ccb`. Lane `full`. Freeze 2026-11-25T00:41:05Z."
+  }
+]

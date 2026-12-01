@@ -12,7 +12,9 @@ import {
   LOCKED_NOTE,
   NO_WORKTREE_NOTE,
 } from '../herdr/mod/factory/lib/needs.js'
-import { buildGithub, milestoneRows } from '../herdr/mod/factory/lib/panel.js'
+import { buildGithub, milestoneRows, pairReads } from '../herdr/mod/factory/lib/panel.js'
+import { buildBoard } from '../herdr/mod/factory/lib/board.js'
+import { buildDetail } from '../herdr/mod/factory/lib/detail.js'
 import { buildPanel } from '../herdr/mod/factory/lib/panel.js'
 import { createAdapters, readConfig } from '../herdr/mod/factory/adapters.js'
 import { buildState } from '../herdr/mod/factory/lib/state.js'
@@ -519,6 +521,143 @@ describe('a space of two repositories', () => {
       diffs,
     })
   }
+
+  it('an issue of a space of two pairs whose pull request in the other repository merged after its last gate comment has no sign-off card', async () => {
+    const config = readConfig({ maintainer: ME, spaces: PAIRS })
+    const list = 'repos/bogd3v/fixture-two/pulls?state=all&sort=updated&direction=desc&per_page=100'
+    const pull = {
+      number: 3,
+      body: 'Refs bogd3v/fixture#5',
+      state: 'closed',
+      created_at: iso(30),
+      merged_at: iso(1),
+    }
+    const a = createAdapters({
+      exec: async (_cmd: string, args: string[]) => ({
+        code: 0,
+        stdout: `HTTP/2.0 200 OK\r\n\r\n${JSON.stringify(args[1] === list ? [pull] : [])}`,
+        stderr: '',
+      }),
+      readTextFile: async () => null,
+      terminals: () => [],
+      config,
+    })
+    const pullRefs = await a.readPullRefs(config.spaces[0]!)
+    // #5 of each pair waits at G5; the pull request names only that of the space's repository.
+    const github = (refs: typeof pullRefs) =>
+      buildGithub({
+        now: NOW,
+        spaces: config.spaces,
+        reads: {
+          'fixture-space': {
+            at: iso(0),
+            issues: [issue(5)],
+            comments: { 5: atG5('normal', 20) },
+            maintainer: ME,
+            others: [{ issues: [issue(5)], comments: { 5: atG5('normal', 20) } }],
+            pullRefs: refs,
+          },
+        },
+      })
+    const keys = (refs: typeof pullRefs) =>
+      signOffs(buildNeeds({ now: NOW, config, github: github(refs), agents: master, diffs: {} }))
+        .map((c) => c.key)
+        .sort()
+    expect(keys([])).toEqual([
+      'signoff:fixture-space bogd3v/fixture-two#5',
+      'signoff:fixture-space#5',
+    ])
+    expect(keys(pullRefs)).toEqual(['signoff:fixture-space bogd3v/fixture-two#5'])
+  })
+
+  it("the row, the cards, the Board and the issue detail of #448's recording give the same marks", async () => {
+    const config = readConfig({
+      checkout: '/checkout',
+      maintainer: ME,
+      fixture: 'recording',
+      spaces: [
+        { name: 'micelio', repo: 'bogd3v/micelio-plugin-core', milestone: 8 },
+        { name: 'micelio', repo: 'bogd3v/micelio-cms', milestone: 12, tag: 'c' },
+      ],
+    })
+    const recorded = (name: string) => readFile(`${ROOT}test/fixtures/herdr-mod/${name}`, 'utf8')
+    const of448 = { ...issue(448), labels: [{ name: 'ready' }] }
+    /** The reads of the recording, with or without bogd3v/micelio-plugin-core#266. */
+    const run = async (merged: boolean) => {
+      const a = createAdapters({
+        exec: () => Promise.reject(new Error('a fixture runs no program')),
+        readTextFile: async (path: string) => {
+          const name = path.split('/').at(-1)
+          if (name === 'issues-micelio.json') return '[]'
+          if (name === 'issues-micelio-c.json') return JSON.stringify([of448])
+          if (name === 'comments-c448.json') return recorded(name)
+          if (name === 'pullrefs-micelio.json' && merged) return recorded('pullrefs-c448.json')
+          return null
+        },
+        terminals: () => [],
+        config,
+      })
+      const space = config.spaces[0]!
+      const read = await a.readGithub(space)
+      const github = buildGithub({
+        now: NOW,
+        spaces: config.spaces,
+        reads: {
+          micelio: { ...read, at: iso(0), pullRefs: await a.readPullRefs(space) },
+        },
+      })
+      const [, cms] = pairReads(space, github.spaces['micelio'])
+      const row = milestoneRows({ raw: cms!.raw }, NOW, []).rows[0]!
+      const board = buildBoard({ now: NOW, state: { sources: {} }, github, config })
+      const column = board.columns.find((c) => c.cards.length > 0)
+      const detail = buildDetail({
+        issue: of448,
+        comments: cms!.raw.comments[448]!,
+        maintainer: ME,
+        space: { repo: cms!.pair.repo, letter: 'M', colour: 'space-m', tag: 'c' },
+        agents: [],
+        terminals: [],
+        stacks: [],
+        worktree: null,
+        theme: 'dark',
+        pulls: cms!.raw.pullsOf(448),
+      })
+      const cells = detail.rounds.at(-1)!.cells.slice(4)
+      const needs = buildNeeds({ now: NOW, config, github, agents: [], diffs: {} })
+      return {
+        row: row.marks.slice(4),
+        cards: signOffs(needs).map((c) => c.key),
+        board: column?.key,
+        detail: cells.map((c) => c.mark),
+      }
+    }
+    expect(await run(false)).toEqual({
+      row: ['needs', 'notReached'],
+      cards: ['signoff:micelio bogd3v/micelio-cms#448'],
+      board: 'g5',
+      detail: ['needs', 'notReached'],
+    })
+    expect(await run(true)).toEqual({
+      row: ['passed', 'passed'],
+      cards: [],
+      board: 'g6',
+      detail: ['passed', 'passed'],
+    })
+  })
+
+  it('the rows kept of a read are built again for another list of pull requests', () => {
+    const issues = [issue(5)]
+    const comments = { 5: atG5('normal', 20) }
+    const raw = { issues, comments, maintainer: ME }
+    const pulls = [{ created_at: iso(1), merged_at: null }]
+    const trackOf = (named: typeof pulls) => {
+      const pullRefs = named.map((p) => ({ ...p, repo: 'bogd3v/fixture', number: 1, issues: [5] }))
+      return milestoneRows({ raw: { ...raw, pullRefs, pullsOf: () => pullRefs } }, NOW, []).rows[0]
+        ?.track
+    }
+    expect(trackOf([])).toBe('ppppnt')
+    expect(trackOf(pulls)).toBe('pppppr')
+  })
 
   it("the sign-off of an issue of another repository of the space is approved, sign off bogd3v/fixture-two#N, sent to the space's master", () => {
     const needs = buildNeeds({

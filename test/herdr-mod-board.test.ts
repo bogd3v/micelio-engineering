@@ -320,6 +320,26 @@ describe('the board', () => {
     ])
   })
 
+  it('an open issue whose pull request merged after its last gate comment is in G6 · CI, not G5', () => {
+    const say = (body: string, minute: number) => ({
+      user: { login: 'ale9420' },
+      body,
+      created_at: `2026-11-24T10:${minute}:00Z`,
+      id: minute,
+    })
+    const comments = [
+      say('**Gate 1 (master): pass**\n\nlane: normal', 10),
+      say('**Gate 2, round 1 (worker-1)** · draft ok', 20),
+      say('**Gate 3, round 1 (reviewer-1)** · 0 Blocking', 30),
+      say('**Gate 4, round 1 (verifier-1)** · 0 mismatches', 40),
+    ]
+    const merged = [{ created_at: '2026-11-24T10:35:00Z', merged_at: '2026-11-24T10:50:00Z' }]
+    const of = (pulls: typeof merged) =>
+      columnOf(parseGates({ comments, maintainer: 'ale9420', pulls }))
+    expect(of([])).toBe('g5')
+    expect(of(merged)).toBe('g6')
+  })
+
   it('columnOf sends a sent back gate to the worker and a lane without G3 and G4 to G5', () => {
     const comment = (id: number, at: string, body: string) => ({
       id,

@@ -103,9 +103,10 @@ export function dependsOn(body) {
  * @param {number} input.now milliseconds since the epoch
  * @param {{ issue: number | null, needsYou: boolean }[]} [input.agents] the agents (`parseAgents`)
  * @param {string} [input.repo] the repository of the issues, `owner/name`: with none, each body is read at each call
+ * @param {(number: number) => import('./gates.js').PullTimes[]} [input.pullsOf] the pull requests that name an issue (`pairReads`)
  * @returns {IssueRow[]}
  */
-export function buildIssues({ issues, comments, maintainer, now, agents = [], repo }) {
+export function buildIssues({ issues, comments, maintainer, now, agents = [], repo, pullsOf }) {
   const own = issues.filter(
     (issue) => issue.pull_request === undefined || issue.pull_request === null
   )
@@ -119,6 +120,7 @@ export function buildIssues({ issues, comments, maintainer, now, agents = [], re
         maintainer,
         closed,
         needsYou: waiting.has(issue.number),
+        pulls: pullsOf?.(issue.number) ?? [],
       })
       const blockedBy = closed
         ? []
