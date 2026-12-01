@@ -992,3 +992,88 @@ describe('lint-draft --issue', () => {
     expect(bad.stdout).toContain('no test of test/a.test.ts')
   })
 })
+
+describe('lint-draft a run reported in the prose of the Tests section', () => {
+  const tests = (...lines: string[]): string =>
+    `# chore: x\n\n## Tests\n\n${lines.join('\n')}\n\n## Instructions that were wrong or missing\n\nNothing\n`
+  const withLogs = (agentsCommands: string[][] = []): DraftContext => ({
+    changed: [],
+    synced: SYNCED,
+    checkCommand: null,
+    logFiles: ['npm-test.log'],
+    agentsCommands,
+  })
+
+  it('fails a Tests line that reports npm ci in its prose with no entry', () => {
+    const line = 'I ran `npm ci` in the clean image and it installed.'
+    const problems = lintDraft(
+      tests(line, '- `npm test`: exit 0 (`logs/npm-test.log`)'),
+      withLogs()
+    )
+    expect(problems).toHaveLength(1)
+    expect(problems[0]?.line).toBe(line)
+    expect(problems[0]?.problem).toContain('`npm ci`')
+    expect(problems[0]?.problem).toContain('entry')
+    const item = tests('- Installed with `npm ci`, then checked.')
+    expect(lintDraft(item, withLogs())).toHaveLength(1)
+  })
+
+  it('fails a Tests line that names node scripts/shots.mjs in its prose with no entry', () => {
+    const problems = lintDraft(
+      tests('The screens: `node scripts/shots.mjs` wrote them.'),
+      withLogs()
+    )
+    expect(problems).toHaveLength(1)
+    expect(problems[0]?.problem).toContain('`node scripts/shots.mjs`')
+    const own = tests('Then `make shots` ran.')
+    expect(lintDraft(own, withLogs())).toEqual([])
+    expect(lintDraft(own, withLogs([['make', 'shots']]))).toHaveLength(1)
+    expect(lintDraft(tests('Ran `scripts/go.sh now` once.'), withLogs())).toHaveLength(1)
+    expect(lintDraft(tests('The log is `logs/npm-test.log`.'), withLogs())).toEqual([])
+  })
+
+  it('passes a prose line that says Not run or shows a run failing without the change', () => {
+    expect(
+      lintDraft(tests('`npm run verify:template`: Not run, no registry.'), withLogs())
+    ).toEqual([])
+    expect(lintDraft(tests('`npm ci` was not run here.'), withLogs())).toEqual([])
+    expect(lintDraft(tests('The test fails without the change: `npm test`.'), withLogs())).toEqual(
+      []
+    )
+    const under = tests('Without the change, the runs:', '', '- Then `npm test` failed.')
+    expect(lintDraft(under, withLogs())).toEqual([])
+    const bare = tests('The runs without the change:', 'Then `npm test` failed.')
+    expect(lintDraft(bare, withLogs())).toEqual([])
+    expect(lintDraft(tests('Ran `npm test` after.'), withLogs())).toHaveLength(1)
+  })
+
+  it("does not read the backticked words of an entry's summary as a prose run", () => {
+    const entry =
+      '- `npm run check`: exit 0, `lint:licenses` ok, `npm ci` cached (`logs/npm-test.log`)'
+    expect(lintDraft(tests(entry), withLogs())).toEqual([])
+    const continued = tests(entry, '  and `node a.mjs` printed it')
+    expect(lintDraft(continued, withLogs())).toEqual([])
+    const spaced = tests(entry, '', '  and `node a.mjs` printed it')
+    expect(lintDraft(spaced, withLogs())).toEqual([])
+    const prose = 'Then I ran `git status` by hand.'
+    const mixed = lintDraft(tests(entry, prose), withLogs())
+    expect(mixed.map((p) => p.line)).toEqual([prose])
+    expect(mixed[0]?.problem).toContain('`git status`')
+    const fenced = tests('```text', '$ npm test', 'node a.mjs', 'log: logs/npm-test.log', '```')
+    expect(lintDraft(fenced, withLogs())).toEqual([])
+  })
+
+  it('does not run without --logs', () => {
+    const draft = tests('I ran `npm ci`.')
+    expect(lintDraft(draft, { changed: [], synced: SYNCED, checkCommand: null })).toEqual([])
+    expect(lintDraft(draft, withLogs())).toHaveLength(1)
+  })
+
+  it('createDeps reads the commands of AGENTS.md', async () => {
+    const dir = tempDir('lint-draft-agents-')
+    await writeFile(join(dir, 'AGENTS.md'), '## Commands\n\n```bash\ntest: make test\n```\n')
+    expect(await createDeps(dir).agentsCommands?.()).toEqual([['make', 'test']])
+    const empty = tempDir('lint-draft-agents-none-')
+    expect(await createDeps(empty).agentsCommands?.()).toEqual([])
+  })
+})

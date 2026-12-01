@@ -9,10 +9,17 @@ import {
   figureLogNames,
   figureProblems,
   logProblems,
+  proseRunProblems,
   staleEvidenceProblems,
 } from './draft-evidence.js'
 import { testTitles } from './test-titles.js'
-import { EXIT, agentsCommandLines, testsEntries, withoutSlotPrefix } from './verify-draft.js'
+import {
+  EXIT,
+  agentsCommandLines,
+  agentsCommands,
+  testsEntries,
+  withoutSlotPrefix,
+} from './verify-draft.js'
 
 /** The heading of the section the command reads, without the `#`s. */
 export const SECTION = 'Instructions that were wrong or missing'
@@ -42,6 +49,12 @@ export interface DraftContext {
    * the "Tests" section is not checked for logs.
    */
   logFiles?: string[]
+  /**
+   * The lines of the first `## Commands` block of `AGENTS.md`, as the words a command starts with
+   * (`agentsCommands` of `verify-draft`); with `logFiles`, a span in backticks that starts with one
+   * in a prose line of "Tests" is a run with no entry. Left out, none.
+   */
+  agentsCommands?: string[][]
   /**
    * The modification time (ms) of each file the "Tests" section names, keyed by the name the draft
    * writes (`logs/npm-test.log`, `shots/a.png`); a file that does not exist has no key. With
@@ -287,6 +300,7 @@ export function lintDraft(draft: string, context: DraftContext): DraftProblem[] 
     ...wordCountProblems(draft),
     ...checkCommandProblems(draft, context.checkCommand),
     ...logProblems(draft, context.logFiles),
+    ...proseRunProblems(draft, context.logFiles, context.agentsCommands),
     ...staleEvidenceProblems(draft, context.evidenceTimes, context.changedTimes),
     ...figureProblems(draft, context.logContents),
     ...(context.issue === undefined
@@ -404,6 +418,8 @@ export interface LintDraftDeps {
   editedTests?: (base: string) => Promise<string[]>
   /** `checkCommandOf` of the `AGENTS.md` and `package.json` in the worktree. Optional; left out, `null`. */
   checkCommand?: () => Promise<string[] | null>
+  /** `agentsCommands` of the `AGENTS.md` in the worktree. Optional; used with `--logs`; left out, none. */
+  agentsCommands?: () => Promise<string[][]>
   /** Whether the worktree is `micelio-engineering`: it has `.github/standard-sync.json`. Optional; left out, false. */
   home?: () => Promise<boolean>
   /** The files under a logs directory, relative to it, in any depth. Optional; used with `--logs`. */
@@ -470,6 +486,14 @@ export function createDeps(cwd: string, syncList: URL = OWN_SYNC_LIST): LintDraf
         }
       }
       return checkCommandOf(await read('AGENTS.md'), await read('package.json'))
+    },
+    agentsCommands: async () => {
+      try {
+        return agentsCommands(await readFile(join(cwd, 'AGENTS.md'), 'utf8'))
+      } catch (error) {
+        if (errorCode(error) === 'ENOENT') return []
+        throw error
+      }
     },
     home: async () => {
       try {
@@ -589,7 +613,10 @@ export async function runLintDraft(
       home: (await deps.home?.()) ?? false,
       ...(logs === undefined || deps.logFiles === undefined
         ? {}
-        : { logFiles: await deps.logFiles(logs) }),
+        : {
+            logFiles: await deps.logFiles(logs),
+            agentsCommands: (await deps.agentsCommands?.()) ?? [],
+          }),
       ...(issue === undefined
         ? {}
         : {

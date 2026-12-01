@@ -1,5 +1,13 @@
 import type { DraftProblem } from './lint-draft.js'
-import { EXIT, LOG, WITHOUT_CHANGE, figures, numbersBefore, testsEntries } from './verify-draft.js'
+import {
+  EXIT,
+  LOG,
+  WITHOUT_CHANGE,
+  figures,
+  numbersBefore,
+  testsEntries,
+  withoutSlotPrefix,
+} from './verify-draft.js'
 
 // The rules of `lint-draft` on the evidence of a draft's "Tests" section: the log of each command,
 // a log or image older than the diff, and a figure its log does not hold
@@ -71,6 +79,94 @@ export function logProblems(draft: string, files: string[] | undefined): DraftPr
     const problem = missingLog(files, LOG.exec(summary)?.[1])
     if (problem !== null)
       problems.push({ line: (parsed[1] ?? '').trim(), problem: `the item ${problem}` })
+  }
+  return problems
+}
+
+/** The programs whose name at the start of a span in backticks makes it a command. */
+const COMMAND_WORDS = ['npm', 'npx', 'node', 'git', 'bash', 'sh', 'docker', 'podman', 'cargo']
+
+/** A run reported as not made: `Not run`, in any case. */
+const NOT_RUN = /\bnot run\b/i
+
+/** Whether a span in backticks starts with a command (`npm`, `node`, a script path, a line of `AGENTS.md`). */
+function startsWithCommand(span: string, agents: string[][]): boolean {
+  const words = withoutSlotPrefix(span.trim()).split(/\s+/)
+  const first = words[0] ?? ''
+  return (
+    COMMAND_WORDS.includes(first) ||
+    /\.(?:sh|mjs|js)$/.test(first) ||
+    agents.some((own) => own.every((word, i) => words[i] === word))
+  )
+}
+
+/**
+ * The lines of the "Tests" section that are not a list item starting with a command in backticks
+ * (with its continuation lines) and not inside a fenced block, each with the line above it that is
+ * not a list item (its intro, as `testsEntries` reads it).
+ */
+function proseLines(draft: string): { text: string; intro: string }[] {
+  const lines = draft.split('\n')
+  const start = lines.findIndex((line) => /^#{1,6}\s+Tests\s*$/.test(line))
+  if (start === -1) return []
+  const level = /^#+/.exec(lines[start] ?? '')?.[0].length ?? 1
+  const out: { text: string; intro: string }[] = []
+  let fenced = false
+  let intro = ''
+  let entry = false
+  let listed = false
+  for (const line of lines.slice(start + 1)) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      fenced = !fenced
+      continue
+    }
+    if (fenced) continue
+    const heading = /^(#{1,6})\s/.exec(line)
+    if (heading && (heading[1]?.length ?? 7) <= level) break
+    const bullet = /^(?:[-*]|\d+[.)])\s+(.*)$/.exec(line)
+    const continued: boolean = /^\s+\S/.test(line) && listed
+    if (line.trim() !== '') listed = bullet !== null || continued
+    if (bullet) {
+      const text = (bullet[1] ?? '').trim()
+      entry = /^`[^`]+`/.test(text)
+      if (!entry) out.push({ text, intro })
+    } else if (continued) {
+      if (!entry) out.push({ text: line.trim(), intro })
+    } else if (line.trim() !== '') {
+      entry = false
+      out.push({ text: line.trim(), intro })
+      intro = line.trim()
+    }
+  }
+  return out
+}
+
+/**
+ * One problem for each line of the "Tests" section that is neither a command entry nor inside a
+ * fenced block and holds a span in backticks that starts with a command: a run reported in prose has
+ * no log, so it is to be reported as an entry with its log. A line that holds `Not run` or
+ * `without the change`, and the lines under one that does, are exempt. Skipped without `files` (no
+ * `--logs`).
+ *
+ * @param agents - The lines of the first `## Commands` block of `AGENTS.md`, as the words a command starts with.
+ */
+export function proseRunProblems(
+  draft: string,
+  files: string[] | undefined,
+  agents: string[][] = []
+): DraftProblem[] {
+  if (files === undefined) return []
+  const problems: DraftProblem[] = []
+  for (const { text, intro } of proseLines(draft)) {
+    if (NOT_RUN.test(text) || WITHOUT_CHANGE.test(text) || WITHOUT_CHANGE.test(intro)) continue
+    for (const match of text.matchAll(/`([^`]+)`/g)) {
+      const span = (match[1] ?? '').trim()
+      if (!startsWithCommand(span, agents)) continue
+      problems.push({
+        line: text,
+        problem: `names the command \`${span}\` in prose: report it as an entry that starts with the command in backticks, with its log \`logs/<name>.log\` (G2)`,
+      })
+    }
   }
   return problems
 }

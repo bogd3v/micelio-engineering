@@ -193,6 +193,19 @@ or a file cannot be read.
   under a line that does and does not report `exit 0`, are runs shown failing: they stay inline and
   need no log. The problem names the command.
 
+- With `--logs <dir>`, a line of the "Tests" section that is neither a command entry (the two forms
+  above, an item's continuation lines included) nor inside a fenced block, and holds a span in
+  backticks that starts with a command, fails: a run reported in a sentence has no log, so the
+  problem names the command and says to report it as an entry with its log. A span starts with a
+  command when it is a command of the first `## Commands` block of `AGENTS.md` (read as
+  `verify-draft` does), or its first word is `npm`, `npx`, `node`, `git`, `bash`, `sh`, `docker`,
+  `podman` or `cargo`, or a path that ends `.sh`, `.mjs` or `.js` (a `factory-slot.sh run --`
+  prefix is skipped). A line that holds `Not run` or `without the change` is exempt, and so are the
+  lines under a line that holds `without the change`. The backticked words of an entry's own
+  summary, as in the item "`npm run check`: exit 0, `lint:licenses` ok", belong to the entry and are
+  never read.
+  A run reported with no command at all is not read.
+
 - With `--logs <dir>`, each file a "Tests" entry names, a `logs/<file>` or a path that ends `.png`
   (read under the packet directory that holds `<dir>`, so `<dir>/..`), whose modification time is
   older than the newest modification time of the files the diff changes (the paths of
