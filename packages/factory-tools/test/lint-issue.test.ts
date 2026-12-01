@@ -29,6 +29,7 @@ function deps(issues: Record<string, Issue & { closed?: boolean }> = {}): RunDep
     isClosed: async (ref) => find(ref).closed === true,
     readText: (path) => readFile(new URL(path, `file://${PACKAGE}`), 'utf8'),
     readLanes: async () => null,
+    currentRepo: async () => 'example/site',
     today: () => '2026-10-24',
   }
 }
@@ -393,6 +394,69 @@ describe('the command line', () => {
     } finally {
       await rm(cwd, { recursive: true })
     }
+  })
+})
+
+describe('--file without --repo', () => {
+  const BARE = ['lint-issue', '--file', 'test/fixtures/fail-depends-on.md']
+
+  it('--file without --repo resolves a bare #n against the repository the command runs in', async () => {
+    const issue = issueFromMarkdown(await fixture('pass.md'), 'example/site')
+    const closed = await run(BARE, deps({ 'example/site#3': { ...issue, closed: true } }))
+    expect(closed.stdout).toMatch(/all 8 rules pass\n$/)
+    expect(closed.code).toBe(0)
+    const open = await run(BARE, deps({ 'example/site#3': { ...issue, closed: false } }))
+    expect(open.stdout).toContain('`depends-on`: depends on example/site#3 is open.')
+    expect(open.code).toBe(1)
+  })
+
+  it('--file without --repo reads no repository when the body has no bare reference', async () => {
+    let calls = 0
+    const counting = (text: string): RunDeps => ({
+      ...deps(),
+      readText: async () => text,
+      isClosed: async () => true,
+      currentRepo: async () => (calls++, 'example/site'),
+    })
+    const none = await fixture('pass.md')
+    const full = none.replace(
+      'Part of example/site#1.',
+      'Part of #1. Depends on other/repo#9 and https://github.com/other/repo/issues/10.'
+    )
+    expect(full).not.toBe(none)
+    for (const text of [none, full]) {
+      const result = await run(['lint-issue', '--file', 'issue.md'], counting(text))
+      expect(result.code).toBe(0)
+    }
+    expect(calls).toBe(0)
+  })
+
+  it('--file with --repo resolves a bare #n against that repository, not the current one', async () => {
+    const issue = issueFromMarkdown(await fixture('pass.md'), 'other/repo')
+    let calls = 0
+    const result = await run([...BARE, '--repo', 'other/repo'], {
+      ...deps({ 'other/repo#3': { ...issue, closed: false } }),
+      currentRepo: async () => (calls++, 'example/site'),
+    })
+    expect(result.stdout).toContain('`depends-on`: depends on other/repo#3 is open.')
+    expect(calls).toBe(0)
+  })
+
+  it('--file without --repo still reads the lanes from the checkout', async () => {
+    const seen: (string | null)[] = []
+    const readLanes = async (repo: string | null) => (seen.push(repo), null)
+    await run(BARE, { ...deps(), readLanes })
+    expect(seen).toEqual([null])
+  })
+
+  it('--file without --repo exits 2 when the current repository cannot be read', async () => {
+    const currentRepo = async (): Promise<string> => {
+      throw Object.assign(new Error('Command failed: gh repo view'), {
+        stderr: 'no git remotes found\n',
+      })
+    }
+    const result = await run(BARE, { ...deps(), currentRepo })
+    expect(result).toEqual({ code: 2, stdout: '', stderr: 'error: no git remotes found\n' })
   })
 })
 

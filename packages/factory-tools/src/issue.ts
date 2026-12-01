@@ -6,7 +6,7 @@ export interface Issue {
   body: string
   /**
    * The repository the issue belongs to, as `owner/repo`, so that a bare `#n` in the body can be
-   * resolved. `null` for a file read without `--repo`.
+   * resolved. `null` for a file read without `--repo` that names no dependency by a bare `#n`.
    */
   repo: string | null
 }

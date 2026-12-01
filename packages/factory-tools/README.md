@@ -33,9 +33,10 @@ A target `owner/repo#n` is read with `gh api repos/<owner>/<repo>/issues/<n>`, s
 and signed in. `--file <path>` reads a Markdown file instead: the first line is `# <title>`, the
 rest is the body; give `--repo owner/repo`, the issue's repository, for every issue outside the
 repository the command runs in: it resolves a bare `#n` in "Depends on" and sets the repository of
-the lane (below). The exit code is
-0 when every rule passes, 1 when one fails, 2 when the arguments are wrong or the issue cannot be
-read.
+the lane (below). Without `--repo`, a bare `#n` is resolved against the repository the command runs
+in, the one `gh repo view` names, which is asked only when the body has such a reference. The exit
+code is 0 when every rule passes, 1 when one fails, 2 when the arguments are wrong or the issue or
+that repository cannot be read.
 
 The report starts with `lane: <lane>`, the lane of the issue (`lint-lane`'s function, from the
 `## Lanes` block of the `AGENTS.md` of the issue's own repository, read with `gh api`; with `--file`,
@@ -81,10 +82,11 @@ sentence counts (`Depends on #35. Part of #34.` depends on #35 alone). Setext he
 over `===`) are not recognised.
 
 `test/fixtures/` has `pass.md` and one `fail-<rule>.md` per rule; `fail-depends-on.md` names a
-bare `#3`, so read without `--repo` it fails offline. `test/fixtures/builder-fase-1/` holds the
-first run on the milestone "Micelio · Builder, fase 1 — Vista previa": each issue's body as read
-that day (`<repo>-<n>.input.md`) and its report (`<repo>-<n>.md`). A test runs the offline rules
-on each body and compares them with the report.
+bare `#3`, so read without `--repo` its `depends-on` result is that of `#3` in the repository the
+command runs in (the tests stub a repository where `#3` is not found).
+`test/fixtures/builder-fase-1/` holds the first run on the milestone "Micelio · Builder, fase 1 —
+Vista previa": each issue's body as read that day (`<repo>-<n>.input.md`) and its report
+(`<repo>-<n>.md`). A test runs the offline rules on each body and compares them with the report.
 
 ## `issue-ready`
 

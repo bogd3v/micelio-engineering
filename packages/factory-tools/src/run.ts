@@ -10,7 +10,7 @@ import type { LaneGlobs } from './lane.js'
 import { metrics } from './metrics.js'
 import { renderMetrics } from './render.js'
 import { report } from './report.js'
-import { lintIssue } from './rules.js'
+import { hasBareDependency, lintIssue } from './rules.js'
 import type { IssueClosed } from './rules.js'
 import { fixtureSource, ghSource } from './source.js'
 import type { Source } from './source.js'
@@ -33,7 +33,10 @@ export interface RunDeps {
   today: () => string
   /** The root of the repository the command runs in, where `docs/factory-log.md` is. */
   repoRoot?: () => Promise<string>
-  /** The repository `gh` is in, as `owner/repo`, for `metrics` without `--repo`. */
+  /**
+   * The repository `gh` is in, as `owner/repo`, for `metrics` without `--repo` and for a bare `#n`
+   * of `lint-issue --file` without `--repo`.
+   */
   currentRepo?: () => Promise<string>
   /** Where `metrics` reads GitHub from: the recording in `fixtures`, or `gh api` for `repo`. */
   metricsSource?: (repo: string, fixtures: string | null) => Source
@@ -69,7 +72,7 @@ export async function run(argv: string[], deps: RunDeps = defaultDeps): Promise<
   try {
     issue =
       'file' in options
-        ? issueFromMarkdown(await deps.readText(options.file), options.repo)
+        ? await issueFromFile(options.file, options.repo, deps)
         : await deps.readIssue(options.ref)
   } catch (error) {
     return { code: 2, stdout: '', stderr: `error: ${errorLine(error)}\n` }
@@ -89,6 +92,16 @@ export async function run(argv: string[], deps: RunDeps = defaultDeps): Promise<
     stdout: report(target, deps.today(), results, issueLane(issue.title, issue.body, globs).lane),
     stderr: '',
   }
+}
+
+/**
+ * The issue of `--file`. With no `--repo`, a body with a bare `#n` dependency belongs to the
+ * repository the command runs in; any other body keeps no repository, and nothing is asked.
+ */
+async function issueFromFile(path: string, repo: string | null, deps: RunDeps): Promise<Issue> {
+  const issue = issueFromMarkdown(await deps.readText(path), repo)
+  if (repo !== null || !hasBareDependency(issue.body)) return issue
+  return { ...issue, repo: await (deps.currentRepo ?? defaultDeps.currentRepo)() }
 }
 
 /**
