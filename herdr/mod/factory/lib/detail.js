@@ -165,6 +165,7 @@ function stateOf(status) {
  * @param {{ branch?: string | null, added?: number | null, removed?: number | null, error?: string } | null} input.worktree what the worktree says
  * @param {'dark' | 'light'} input.theme
  * @param {number} [input.now] milliseconds since the epoch, for the age of a decision
+ * @param {import('./gates.js').PullTimes[]} [input.pulls] the pull requests that name the issue
  */
 export function buildDetail({
   issue,
@@ -177,6 +178,7 @@ export function buildDetail({
   worktree,
   theme,
   now = 0,
+  pulls = [],
 }) {
   const closed = issue.state === 'closed'
   const tag = space.tag ?? ''
@@ -188,6 +190,7 @@ export function buildDetail({
     maintainer,
     closed,
     needsYou: onIt.some((a) => a.needsYou),
+    pulls,
   })
 
   // Gates by round: one row per round, six cells.

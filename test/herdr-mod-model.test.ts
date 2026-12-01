@@ -520,6 +520,64 @@ describe('the kept parse', () => {
   })
 })
 
+describe('the pull requests that name an issue', () => {
+  interface Pull {
+    created_at: string
+    merged_at: string | null
+  }
+  /** `minute` minutes into the day of the comments of `comment`. */
+  const at = (minute: number) =>
+    new Date(Date.parse('2026-11-24T10:00:00Z') + minute * 60_000).toISOString()
+  const pull = (opened: number, merged: number | null = null): Pull => ({
+    created_at: at(opened),
+    merged_at: merged === null ? null : at(merged),
+  })
+  const toG4 = () => [
+    comment(GATE1('normal'), 0),
+    comment('**Gate 2, round 1 (worker-1)** · draft ok', 10),
+    comment('**Gate 3, round 1 (reviewer-1)** · 0 Blocking', 20),
+    comment('**Gate 4, round 1 (verifier-1)** · 0 mismatches', 30),
+  ]
+  const track = (comments: Comment[], pulls: Pull[]) =>
+    parseGates({ comments, maintainer: MAINTAINER, pulls }).track
+
+  it('the recorded comments of bogd3v/micelio-cms#448 with its merged pull request bogd3v/micelio-plugin-core#266 give G5 and G6 passed, and without it ppppnt', () => {
+    const comments = json<Comment[]>('comments-c448.json')
+    expect(comments).toHaveLength(58)
+    const pulls = json<Pull[]>('pullrefs-c448.json')
+    const without = parseGates({ comments, maintainer: MAINTAINER })
+    expect([without.lane, without.track, without.label]).toEqual(['full', 'ppppnt', 'G5'])
+    expect(without.since).toBe(Date.parse('2026-11-25T00:15:21Z'))
+    const with266 = parseGates({ comments, maintainer: MAINTAINER, pulls })
+    expect([with266.track, with266.label]).toEqual(['pppppp', ''])
+  })
+
+  it('a pull request that names the issue and was opened after the last gate comment passes G5, and G6 runs', () => {
+    expect(track(toG4(), [])).toBe('ppppnt')
+    expect(track(toG4(), [pull(31)])).toBe('pppppr')
+    // At the very time of the last gate comment is not after it.
+    expect(track(toG4(), [pull(30)])).toBe('ppppnt')
+    // With no gate comment there is no "after".
+    expect(track([], [pull(31, 32)])).toBe('tttttt')
+  })
+
+  it('a pull request opened before a new round of gate 2 and merged after its last gate comment passes G5 and G6', () => {
+    const again = [
+      ...toG4(),
+      comment('**Gate 2, round 2 (worker-1)** · draft ok', 50),
+      comment('**Gate 3, round 2 (reviewer-1)** · 0 Blocking', 60),
+      comment('**Gate 4, round 2 (verifier-1)** · 0 mismatches', 70),
+    ]
+    // Opened between the rounds: the new round resets it, as it resets the phrase.
+    expect(track(again, [pull(40)])).toBe('ppppnt')
+    expect(track(again, [pull(40, 80)])).toBe('pppppp')
+  })
+
+  it('a pull request opened and merged before the last gate comment passes neither G5 nor G6', () => {
+    expect(track(toG4(), [pull(5, 25)])).toBe('ppppnt')
+  })
+})
+
 describe('issues', () => {
   const issue = (number: number, body: string | null, state = 'open') => ({
     number,

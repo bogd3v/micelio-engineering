@@ -437,7 +437,11 @@ export function buildNeeds({
           const waiting = ofPair.find((a) => a.issue === row.number && a.needsYou)
           const worker =
             waiting ?? ofPair.find((a) => a.issue === row.number && a.role === 'worker')
-          const gates = parseGates({ comments, maintainer: raw.maintainer })
+          const gates = parseGates({
+            comments,
+            maintainer: raw.maintainer,
+            pulls: raw.pullsOf(row.number),
+          })
           cards.push({
             key: `decision:${where(row.number)}`,
             kind: 'decision',
@@ -501,7 +505,11 @@ export function buildNeeds({
         }
 
         // A sign-off.
-        const gates = parseGates({ comments, maintainer: raw.maintainer })
+        const gates = parseGates({
+          comments,
+          maintainer: raw.maintainer,
+          pulls: raw.pullsOf(row.number),
+        })
         const last = (/** @type {number} */ gate) => gates.rounds.findLast((r) => r.gate === gate)
         const form = { ...emptyForm(), ...forms[id.issue] }
         const minutes = form.readMin ?? String(minutesSince(now, opened) ?? '')

@@ -192,6 +192,40 @@ export function pullIssue(body) {
 }
 
 /**
+ * The issues a pull request's body names: every `Closes`, `Fixes`, `Resolves` or `Refs` (any case)
+ * followed by `#N`, an issue of the pull request's repository, or `owner/repo#N`. Each once, as its key
+ * for the space (`issueKey`).
+ *
+ * @param {string | null | undefined} body
+ * @param {{ repo: string }} space
+ * @param {{ repo: string }} pair the pair of the pull request's repository
+ * @returns {(number | string)[]}
+ */
+export function pullRefs(body, space, pair) {
+  const found = (body ?? '').matchAll(
+    /\b(?:closes|fixes|resolves|refs)\s+([\w.-]+\/[\w.-]+)?#(\d+)/gi
+  )
+  const keys = [...found].map(([, repo, number]) =>
+    issueKey(space, { repo: repo ?? pair.repo }, Number(number))
+  )
+  return [...new Set(keys)]
+}
+
+/**
+ * A pull request, open or merged, as `readPullRefs` of `adapters.js` keeps it.
+ *
+ * @typedef {object} PullRef
+ * @property {string} repo its repository
+ * @property {number} number
+ * @property {string} created_at
+ * @property {string | null} merged_at `null` while it is open
+ * @property {(number | string)[]} issues the keys of the issues its body names (`pullRefs`)
+ */
+
+/** The pull requests of a read that has none: one list, so the kept rows stay good. @type {PullRef[]} */
+const NO_PULL_REFS = []
+
+/**
  * An open pull request with what the maintainer wrote on it.
  *
  * @typedef {object} OpenPull
@@ -228,10 +262,12 @@ export function pullIssue(body) {
  * @property {PairRaw['comments']} comments
  * @property {string} maintainer
  * @property {OpenPull[]} pulls the open pull requests of the pair's repository
+ * @property {PullRef[]} pullRefs the pull requests of every repository of the space, open and merged
+ * @property {(number: number) => PullRef[]} pullsOf those that name an issue of this pair
  * @property {string} repo the pair's repository
  *
  * @typedef {object} SpaceMilestone
- * @property {{ issues: Parameters<typeof buildIssues>[0]['issues'], comments: Parameters<typeof buildIssues>[0]['comments'], maintainer: string, pulls: OpenPull[], others?: PairRaw[] } | null} raw the last good read, the epics and the pull requests left out: the first pair's issues and comments, `others` those of the next pairs, and the pull requests of every pair's repository; turned into rows by `milestoneRows` with the agents of the moment
+ * @property {{ issues: Parameters<typeof buildIssues>[0]['issues'], comments: Parameters<typeof buildIssues>[0]['comments'], maintainer: string, pulls: OpenPull[], pullRefs?: PullRef[], others?: PairRaw[] } | null} raw the last good read, the epics and the pull requests left out: the first pair's issues and comments, `others` those of the next pairs, and the pull requests of every pair's repository; turned into rows by `milestoneRows` with the agents of the moment
  * @property {string | null} at when the last good read was made
  * @property {number | null} ageMs
  * @property {boolean} stale
@@ -239,7 +275,7 @@ export function pullIssue(body) {
  *
  * @typedef {{ spaces: Record<string, SpaceMilestone> }} Github
  *
- * @typedef {{ at: string, issues: PairRaw['issues'], comments: PairRaw['comments'], maintainer: string, pulls?: OpenPull[], others?: PairRaw[] } | { error: string }} SpaceRead what one read of a space gave
+ * @typedef {{ at: string, issues: PairRaw['issues'], comments: PairRaw['comments'], maintainer: string, pulls?: OpenPull[], pullRefs?: PullRef[], others?: PairRaw[] } | { error: string }} SpaceRead what one read of a space gave
  */
 
 /**
@@ -303,8 +339,9 @@ export function issueAt(space, pair, number) {
 }
 
 /**
- * Each pair of a space with what its last good read holds: its issues and comments, the maintainer, and
- * the open pull requests of its repository. Empty before a good read.
+ * Each pair of a space with what its last good read holds: its issues and comments, the maintainer, the
+ * open pull requests of its repository, and the pull requests of the space that name each of its issues
+ * (`pullsOf`). Empty before a good read.
  *
  * @param {SpaceConfig} space
  * @param {SpaceMilestone | undefined} read
@@ -317,6 +354,12 @@ export function pairReads(space, read) {
     const part = i === 0 ? raw : raw.others?.[i - 1]
     if (part == null) return []
     const pulls = (raw.pulls ?? []).filter((p) => (p.repo ?? space.repo) === pair.repo)
+    const pullRefsRead = raw.pullRefs ?? NO_PULL_REFS
+    /** @param {number} number */
+    const pullsOf = (number) => {
+      const key = issueKey(space, pair, number)
+      return pullRefsRead.filter((p) => p.issues.includes(key))
+    }
     return [
       {
         pair,
@@ -325,6 +368,8 @@ export function pairReads(space, read) {
           comments: part.comments,
           maintainer: raw.maintainer,
           pulls,
+          pullRefs: pullRefsRead,
+          pullsOf,
           repo: pair.repo,
         },
       },
@@ -378,6 +423,7 @@ export function buildGithub({ now, spaces, reads, previous = null }) {
           comments: read.comments,
           maintainer: read.maintainer,
           pulls: read.pulls ?? [],
+          ...(read.pullRefs === undefined ? {} : { pullRefs: read.pullRefs }),
           ...(read.others === undefined
             ? {}
             : {
@@ -405,7 +451,7 @@ export function buildGithub({ now, spaces, reads, previous = null }) {
  * new list, and its rows are dropped with it: at most one entry for each list a read still holds, in
  * memory only.
  *
- * @type {WeakMap<PairRaw['issues'], { comments: PairRaw['comments'], maintainer: string, now: number, waiting: string, result: MilestoneRows }>}
+ * @type {WeakMap<PairRaw['issues'], { comments: PairRaw['comments'], pullRefs: PullRef[] | undefined, maintainer: string, now: number, waiting: string, result: MilestoneRows }>}
  */
 const built = new WeakMap()
 
@@ -414,16 +460,17 @@ const built = new WeakMap()
  * that starts, stops or is blocked shows at once and not at the next read of GitHub. "Needs you",
  * Milestones, the strip and the cards ask for the same rows in a frame: they are built once, and a
  * later call with the same read, the same `now` and the same issues with a blocked agent (all the rows
- * take from the agents) gets the same object, so a caller must not change it.
+ * take from the agents) gets the same object, so a caller must not change it. With the `pullRefs` and
+ * `pullsOf` of `pairReads`, the pull requests that name an issue pass its gates 5 and 6.
  *
- * @param {{ raw: (PairRaw & { maintainer: string, repo?: string }) | null } | undefined} read
+ * @param {{ raw: (PairRaw & { maintainer: string, repo?: string, pullRefs?: PullRef[], pullsOf?: (number: number) => PullRef[] }) | null } | undefined} read
  * @param {number} now
  * @param {import('./agents.js').Agent[]} agents the agents of the space
  * @returns {MilestoneRows}
  */
 export function milestoneRows(read, now, agents) {
   if (read?.raw == null) return { rows: [], counts: { closed: 0, total: 0 } }
-  const { issues, comments, maintainer } = read.raw
+  const { issues, comments, maintainer, pullRefs: refs } = read.raw
   const waiting = agents
     .filter((a) => a.needsYou)
     .map((a) => a.issue)
@@ -432,6 +479,7 @@ export function milestoneRows(read, now, agents) {
   const last = built.get(issues)
   if (
     last?.comments === comments &&
+    last.pullRefs === refs &&
     last.maintainer === maintainer &&
     last.now === now &&
     last.waiting === waiting
@@ -441,7 +489,7 @@ export function milestoneRows(read, now, agents) {
   const all = buildIssues({ ...read.raw, now, agents })
   const rows = all.filter((r) => r.waitMs !== null)
   const result = { rows, counts: { closed: all.length - rows.length, total: all.length } }
-  built.set(issues, { comments, maintainer, now, waiting, result })
+  built.set(issues, { comments, pullRefs: refs, maintainer, now, waiting, result })
   return result
 }
 

@@ -12,7 +12,7 @@ import {
   SLOW_STEP_MS,
   within,
 } from '../herdr/mod/factory/lib/reads.js'
-import { buildGithub } from '../herdr/mod/factory/lib/panel.js'
+import { buildGithub, milestoneRows } from '../herdr/mod/factory/lib/panel.js'
 
 const NEVER = new Promise<never>(() => {})
 const STATUS = 'heavy slots: 0/3\n'
@@ -156,14 +156,24 @@ describe('the time limits of the reads', () => {
       maintainer: 'ale9420',
     }
     const first = await readSlow(
-      { now: async () => now, readGithub: async () => good, readPulls: async () => [] },
+      {
+        now: async () => now,
+        readGithub: async () => good,
+        readPulls: async () => [],
+        readPullRefs: async () => [],
+      },
       SPACES,
       { sleep: time.sleep }
     )
     const github = buildGithub({ now, spaces: SPACES, reads: first.reads })
     expect(github.spaces['micelio-engineering']!.stale).toBe(false)
     const pending = readSlow(
-      { now: async () => now + 60_000, readGithub: () => NEVER, readPulls: async () => [] },
+      {
+        now: async () => now + 60_000,
+        readGithub: () => NEVER,
+        readPulls: async () => [],
+        readPullRefs: async () => [],
+      },
       SPACES,
       { sleep: time.sleep }
     )
@@ -185,13 +195,62 @@ describe('the time limits of the reads', () => {
     const time = clock()
     const good = { at: '2026-11-25T12:00:00.000Z', issues: [], comments: {}, maintainer: 'ale9420' }
     const pending = readSlow(
-      { now: async () => 1, readGithub: async () => good, readPulls: () => NEVER },
+      {
+        now: async () => 1,
+        readGithub: async () => good,
+        readPulls: () => NEVER,
+        readPullRefs: async () => [],
+      },
       SPACES,
       { sleep: time.sleep }
     )
     await time.advance(SLOW_STEP_MS)
     const { reads } = await pending
-    expect(reads['micelio-engineering']).toEqual({ ...good, pulls: [] })
+    expect(reads['micelio-engineering']).toEqual({ ...good, pulls: [], pullRefs: [] })
+  })
+
+  it('a readPullRefs that never settles leaves the read of its space good, with no pull requests named, and G5 waits for the phrase', async () => {
+    const time = clock()
+    const say = (id: number, body: string) => ({
+      id,
+      user: { login: 'ale9420' },
+      body,
+      created_at: `2026-11-25T10:0${id}:00Z`,
+    })
+    const toG4 = [
+      say(1, '**Gate 1 (master): pass**\n\nlane: normal'),
+      say(2, '**Gate 2, round 1 (worker-5)** · draft ok'),
+      say(3, '**Gate 3, round 1 (reviewer-5)** · 0 Blocking'),
+      say(4, '**Gate 4, round 1 (verifier-5)** · 0 mismatches'),
+    ]
+    const trackAfter = async (comments: object[]) => {
+      const good = {
+        at: '2026-11-25T12:00:00.000Z',
+        issues: [{ number: 5, state: 'open' }],
+        comments: { 5: comments },
+        maintainer: 'ale9420',
+      }
+      const pending = readSlow(
+        {
+          now: async () => 1,
+          readGithub: async () => good,
+          readPulls: async () => [],
+          readPullRefs: () => NEVER,
+        },
+        SPACES,
+        { sleep: time.sleep }
+      )
+      await time.advance(SLOW_STEP_MS)
+      const { reads } = await pending
+      expect(reads['micelio-engineering']).toEqual({ ...good, pulls: [], pullRefs: [] })
+      const github = buildGithub({ now: 1, spaces: SPACES, reads })
+      const entry = github.spaces['micelio-engineering']!
+      expect(entry.stale).toBe(false)
+      return milestoneRows(entry, 1, []).rows[0]?.track
+    }
+    expect(await trackAfter(toG4)).toBe('ppppnt')
+    const phrase = say(5, 'Progress updated (master) · pull request #9 opened.')
+    expect(await trackAfter([...toG4, phrase])).toBe('pppppr')
   })
 
   it('a hwmon file whose read rejects is left out, and the load, the memory and the cores are still read', async () => {

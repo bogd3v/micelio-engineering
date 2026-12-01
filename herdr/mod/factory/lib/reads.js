@@ -92,13 +92,13 @@ export async function readFast(adapters, { sleep }) {
 
 /**
  * The GitHub steps of the slow read, each under `SLOW_STEP_MS`: the read of each space (`readGithub`,
- * then `readPulls`) and the clock. A `readGithub` that does not answer ends as the `{ error }` of its
- * space, which `buildGithub` marks stale with the step's name; a `readPulls` that does not answer
- * leaves the space's read good, with no pull requests.
+ * then `readPulls` and `readPullRefs`) and the clock. A `readGithub` that does not answer ends as the
+ * `{ error }` of its space, which `buildGithub` marks stale with the step's name; a `readPulls` or a
+ * `readPullRefs` that does not answer leaves the space's read good, with none.
  *
  * @template {{ name: string }} P
  * @template {object} R
- * @param {{ now: () => Promise<number>, readGithub: (space: P) => Promise<R>, readPulls: (space: P) => Promise<unknown> }} adapters
+ * @param {{ now: () => Promise<number>, readGithub: (space: P) => Promise<R>, readPulls: (space: P) => Promise<unknown>, readPullRefs: (space: P) => Promise<unknown> }} adapters
  * @param {P[]} spaces
  * @param {{ sleep: (ms: number) => Promise<unknown> }} options
  * @returns {Promise<{ now: number | null, reads: Record<string, unknown> }>}
@@ -116,9 +116,15 @@ export async function readSlow(adapters, spaces, { sleep }) {
       continue
     }
     const pulls = await step('readPulls', () => adapters.readPulls(space))
-    // The pull requests never fail the read of the milestone (`readPulls` of `adapters.js`): a step
-    // that does not answer leaves the space with none, as a failed read of them does there.
-    reads[space.name] = { ...read, pulls: Array.isArray(pulls) ? pulls : [] }
+    const refs = await step('readPullRefs', () => adapters.readPullRefs(space))
+    // The pull requests never fail the read of the milestone (`readPulls` and `readPullRefs` of
+    // `adapters.js`): a step that does not answer leaves the space with none, as a failed read of them
+    // does there.
+    reads[space.name] = {
+      ...read,
+      pulls: Array.isArray(pulls) ? pulls : [],
+      pullRefs: Array.isArray(refs) ? refs : [],
+    }
   }
   const now = await step('now', () => adapters.now())
   return { now: typeof now === 'number' ? now : null, reads }

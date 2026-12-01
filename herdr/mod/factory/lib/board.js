@@ -1,5 +1,5 @@
 // What the Board tab shows, as plain data: the summary, the filters, and every issue of every space
-// in the one column its last gate comment puts it in. The view of `views/board.js` only draws it. A
+// in the one column its last gate comment, or the pull requests that name it, puts it in. The view of `views/board.js` only draws it. A
 // function of its arguments: the time, the reads of GitHub and the agents are given by the caller.
 //
 // Colours are the names of `herdr/mod/design/tokens.json`, as in `lib/panel.js`.
@@ -41,7 +41,8 @@ const COLUMN_ROLE = { g2: 'worker', g3: 'reviewer', g4: 'verifier', g5: 'master'
  * The column of an open issue: where its last gate comment puts it. No gate comment is Ready; a gate
  * sent back, and a gate 2 comment that is red, is the worker's; a red gate 3 or 4 stays in its own
  * column; a gate that passed sends the issue to the next gate its lane does not omit and that has not
- * passed (G3 and G4 run together); the gate 5 comment of the pull request moves it to CI.
+ * passed (G3 and G4 run together); a passed gate 5 (its comment, or a pull request that names the issue)
+ * moves it to CI, and a merged one keeps it there.
  *
  * @param {import('./gates.js').Gates} gates
  * @returns {'ready' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6'}
@@ -49,7 +50,7 @@ const COLUMN_ROLE = { g2: 'worker', g3: 'reviewer', g4: 'verifier', g5: 'master'
 export function columnOf(gates) {
   const last = gates.rounds.at(-1)
   if (last === undefined) return 'ready'
-  if (gates.marks[5] === 'running') return 'g6'
+  if (gates.marks[5] === 'running' || gates.marks[5] === 'passed') return 'g6'
   if (last.outcome === 'sentBack') return 'g2'
   if (last.outcome === 'red')
     return last.gate === 1 ? 'ready' : last.gate === 2 ? 'g2' : last.gate === 3 ? 'g3' : 'g4'
@@ -235,6 +236,7 @@ export function buildBoard({
           maintainer: raw.maintainer,
           closed: isClosed,
           needsYou: ofPair.some((a) => a.needsYou && a.issue === issue.number),
+          pulls: raw.pullsOf(issue.number),
         })
         const lane = gates.lane.toUpperCase()
         if (filter.lane !== 'all' && filter.lane !== lane) continue

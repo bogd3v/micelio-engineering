@@ -5,8 +5,9 @@
 //
 // A later comment of a gate resets what the gates after it said: the mark of G2 to G4 is that of the
 // gate's last comment posted after the last comment of every earlier gate (G3 and G4 run together, so
-// G4 counts from after gates 1 and 2), and G5 is passed only by a pull request opened after the last
-// gate comment.
+// G4 counts from after gates 1 and 2). G5 is passed only by what came after the last gate comment: a
+// pull request that names the issue, opened or merged, or the master's comment that one was opened.
+// G6 is passed by such a pull request merged after it.
 //
 // What a comment says is worked out once and kept, with its body, by the comment's `id` and
 // `updated_at` (`fromBody`): a render parses the same comments many times, and each 10 minutes a read
@@ -68,6 +69,13 @@ export const KEPT_CALLS = 2000
  * @property {{ lane: Gates['lane'], calibration: boolean } | null} lane the lane line of a Gate 1 comment
  * @property {boolean} opened a `Progress updated` comment with `pull request #N opened`
  * @property {Omit<Round, 'at'> | null} round the round of a Gate 1 to 4 comment
+ */
+
+/**
+ * When a pull request that names the issue was opened and merged, as `readPullRefs` of `adapters.js`
+ * keeps them.
+ *
+ * @typedef {{ created_at: string, merged_at: string | null }} PullTimes
  */
 
 /**
@@ -245,16 +253,18 @@ export function saidOf(body) {
  * `sent back` one included (it runs), among those posted after the last comment of every earlier
  * gate, except that G4 counts from after the last comment of gates 1 and 2, not of gate 3; a gate
  * with none is not reached. G5 is passed by a `Progress updated … pull request #N opened` comment
- * posted after the last comment of gates 1 to 4.
+ * posted after the last comment of gates 1 to 4, or by a pull request of `pulls` opened or merged after
+ * it; G6 is passed by one merged after it.
  *
  * @param {object} input
  * @param {Comment[]} input.comments the issue's comments as REST returns them
  * @param {string} input.maintainer the login whose comments count
  * @param {boolean} [input.closed] the issue is closed: its pull request merged, so G5 and G6 passed
  * @param {boolean} [input.needsYou] an agent of the issue is blocked: the gate that runs needs the maintainer
+ * @param {readonly PullTimes[]} [input.pulls] the pull requests that name the issue
  * @returns {Gates}
  */
-export function parseGates({ comments, maintainer, closed = false, needsYou = false }) {
+export function parseGates({ comments, maintainer, closed = false, needsYou = false, pulls = [] }) {
   countCall()
   const own = comments
     .filter((c) => c.user?.login === maintainer)
@@ -282,6 +292,10 @@ export function parseGates({ comments, maintainer, closed = false, needsYou = fa
     since = at
     opened = false
   }
+  /** Whether a time is after the last gate comment; never with no gate comment. @param {string | null} time */
+  const afterGates = (time) => since !== null && (toMs(time) ?? 0) > since
+  const merged = pulls.some((p) => afterGates(p.merged_at))
+  const delivered = opened || merged || pulls.some((p) => afterGates(p.created_at))
   const omitted = calibration ? [] : OMITTED[lane]
   /** @type {string[]} */
   const marks = []
@@ -302,8 +316,8 @@ export function parseGates({ comments, maintainer, closed = false, needsYou = fa
     else if (gate <= 4) {
       if (last === undefined) mark = 'notReached'
       else mark = { passed: 'passed', red: 'red', sentBack: 'running' }[last.outcome]
-    } else if (gate === 5) mark = opened ? 'passed' : 'notReached'
-    else mark = 'notReached'
+    } else if (gate === 5) mark = delivered ? 'passed' : 'notReached'
+    else mark = merged ? 'passed' : 'notReached'
     if (blocked && !closed) mark = mark === 'omitted' ? mark : 'notReached'
     if (mark === 'red') blocked = true
     marks.push(mark)
