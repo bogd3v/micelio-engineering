@@ -229,6 +229,17 @@ function laneCriterion(parts: Section[], { lane, raiseProblem }: IssueLaneResult
   return result('lane', [raiseProblem, problem].filter((text) => text !== '').join('; '))
 }
 
+/**
+ * Whether the body names a dependency by a bare `#n`, one the `depends-on` rule can resolve only
+ * with the repository of the issue.
+ *
+ * @param body - The Markdown body of the issue.
+ */
+export function hasBareDependency(body: string): boolean {
+  const refs = dependencies(null, proseOnly(body), sections(body, SECTION_NAMES))
+  return refs.some((ref) => ref.repo === null)
+}
+
 /** The issues listed right after "Depends on", up to the end of that sentence, or in its section. */
 function dependencies(
   repo: string | null,
