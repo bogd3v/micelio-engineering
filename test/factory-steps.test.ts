@@ -266,6 +266,22 @@ describe("the terms the factory's steps share", () => {
     expect(missing).toEqual([])
   })
 
+  it("ship-pr replaces an open pull request's body before it pushes a later round", () => {
+    const skill = readRepo(`${SKILLS}ship-pr/SKILL.md`)
+    const start = skill.indexOf('\n## Push and open the pull request')
+    expect(start).toBeGreaterThan(-1)
+    const end = skill.indexOf('\n## ', start + 1)
+    const section = skill.slice(start, end < 0 ? undefined : end)
+    const step = section
+      .split('\n')
+      .find((line) => line.startsWith('2. A pull request that is already open'))
+    expect(step).toBeDefined()
+    const patch = step!.indexOf('gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<file>')
+    const push = step!.indexOf('only then push')
+    expect(patch).toBeGreaterThan(-1)
+    expect(push).toBeGreaterThan(patch)
+  })
+
   it('a listed file that drops the term fails and names the file', () => {
     const dropped = 'template/.claude/skills/ship-pr/SKILL.md'
     const read = (path: string): string =>
