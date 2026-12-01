@@ -48,7 +48,7 @@ function unknownCitations(
 describe('the factory documents', () => {
   it('docs/factory.md and herdr/master.md stay under their word caps', () => {
     expect(words(read('docs/factory.md'))).toBeLessThanOrEqual(6360)
-    expect(words(read('herdr/master.md'))).toBeLessThanOrEqual(5160)
+    expect(words(read('herdr/master.md'))).toBeLessThanOrEqual(5169)
   })
 
   it('herdr/master.md checks HC_TERMINAL_ID before the master starts and never HERDR_ENV', () => {

@@ -478,6 +478,41 @@ describe('the panel', () => {
     expect(row!.cats[0]).toMatchObject({ role: 'worker', state: 'needs' })
   })
 
+  it("a named planner is counted in the strip's agents and, blocked, in NEEDS, and has no cat on an issue row", async () => {
+    const input = await round(NORMAL)
+    const terminals = JSON.parse(
+      await readFile(join(ROOT, FIXTURES, 'normal/terminals.json'), 'utf8')
+    ) as Record<string, unknown>[]
+    const planner = (status: string) => ({
+      address: 't559',
+      name: 'planner-559',
+      parent: 't2p',
+      status,
+      foreground: { argv: ['claude', '--agent', 'planner'] },
+      labels: {},
+    })
+    const panelWith = (rows: Record<string, unknown>[]) =>
+      buildPanel({
+        ...input,
+        state: buildState({
+          now: input.now,
+          previous: input.state,
+          fetched: {
+            agents: { at: '2026-11-24T16:00:00Z', terminals: rows },
+          },
+        }),
+      })
+    const before = input.panel
+    const working = panelWith([...terminals, planner('working')])
+    expect(working.sections.machine.agents).toBe(before.sections.machine.agents + 1)
+    expect(working.strip[3]!.value).toBe(before.strip[3]!.value)
+    const blocked = panelWith([...terminals, planner('blocked')])
+    expect(blocked.sections.machine.agents).toBe(before.sections.machine.agents + 1)
+    expect(blocked.strip[3]!.value).toBe(String(Number(before.strip[3]!.value) + 1))
+    // No row, cat or card changes: the planner is on no issue.
+    expect(blocked.sections.milestones).toEqual(before.sections.milestones)
+  })
+
   it('the stacks, the queue and the orphans come from the state', async () => {
     const { panel } = await round(NORMAL)
     expect(panel.sections.stacks).toMatchObject({ count: '3 · 1 unowned', unowned: 1 })

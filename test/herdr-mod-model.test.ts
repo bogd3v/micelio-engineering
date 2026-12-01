@@ -771,6 +771,45 @@ describe('agents', () => {
     expect(planner.map((a) => a.role)).toEqual(['planner', null, null])
   })
 
+  it('planner, planner-559, planner-g5 and planner-pc59f are planners with no issue and no tag, and planners and planner_x have no role', () => {
+    const names = ['planner', 'planner-559', 'planner-g5', 'planner-pc59f', 'planners', 'planner_x']
+    const rows = parseAgents(names.map((name, i) => named(`t8${i}`, name))) as (AgentRow & {
+      issue: number | null
+      tag: string
+    })[]
+    expect(rows.map((a) => [a.role, a.issue, a.tag])).toEqual([
+      ['planner', null, ''],
+      ['planner', null, ''],
+      ['planner', null, ''],
+      ['planner', null, ''],
+      [null, null, ''],
+      [null, null, ''],
+    ])
+  })
+
+  it('a named planner started by a master takes the space of the master', () => {
+    const rows = agents([
+      {
+        ...named('t90', null, null),
+        foreground: { argv: ['claude', '--agent', 'master'] },
+        labels: { 'herdr.space': 'sp1', where: 'micelio / x' },
+      },
+      {
+        ...named('t91', 'planner-559', 't90'),
+        foreground: { argv: ['claude', '--agent', 'planner'] },
+      },
+      {
+        ...named('t92', 'planner-g5', 't90'),
+        foreground: { argv: ['claude', '--agent', 'planner'] },
+      },
+    ])
+    expect(rows.map((a) => [a.role, a.space])).toEqual([
+      ['master', { id: 'sp1', name: 'micelio' }],
+      ['planner', { id: 'sp1', name: 'micelio' }],
+      ['planner', { id: 'sp1', name: 'micelio' }],
+    ])
+  })
+
   it('a terminal whose status is blocked needs the maintainer', () => {
     const rows = agents(terminals)
     expect(rows.filter((a) => a.needsYou).map((a) => a.address)).toEqual(['t54'])
