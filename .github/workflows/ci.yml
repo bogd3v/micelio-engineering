@@ -17,9 +17,13 @@ on:
 
 permissions: {}
 
-# A new push to a pull request cancels the run of that pull request before it. Every other run
-# (main, the schedule, an issue, a manual start) has a group of its own, its run id, so it is never
-# cancelled and never waits behind another.
+# A new push to a pull request cancels the run of that pull request before it. Every other run has
+# a group of its own, its run id: this group never cancels a run of main, of the schedule or started
+# by hand, and never makes it wait. The release job (skipped on the schedule) calls release.yml,
+# which has one group per repository: there a run of main or started by hand can wait behind another,
+# and a newer waiting run cancels an older waiting one. This group never cancels an `issues` run
+# either, but its issue-ready job calls issue-ready.yml, which groups the runs per issue, so a newer
+# edit of the same issue cancels the `issues` run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
