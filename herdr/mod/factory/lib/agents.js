@@ -26,12 +26,14 @@
  */
 
 const NAMED = /^(worker|reviewer|verifier)-([a-z]{0,3})(\d+)(?:-r\d+)?$/
+const PLANNER = /^planner(?:-[a-z0-9_-]+)?$/
 
 /**
  * The role, issue and tag of a terminal's name (`worker-<N>`, `reviewer-<N>`, `reviewer-<N>-r<K>`,
  * `verifier-<N>`, `verifier-<N>-r<K>`, each also with a pair's tag before the number, as
- * `worker-<tag><N>`; `scribe`), or, when it has no name, of `--agent master` or `--agent planner` in
- * its argv.
+ * `worker-<tag><N>`; `scribe`; `planner` or `planner-<suffix>` with a suffix of one or more of
+ * `[a-z0-9_-]`, which has no issue and no tag even when the suffix is a number), or, when it has no
+ * name, of `--agent master` or `--agent planner` in its argv.
  *
  * @param {Terminal} terminal
  * @returns {{ role: string | null, issue: number | null, tag: string }}
@@ -40,6 +42,7 @@ function roleOf(terminal) {
   const name = terminal.name
   if (typeof name === 'string' && name !== '') {
     if (name === 'scribe') return { role: 'scribe', issue: null, tag: '' }
+    if (PLANNER.test(name)) return { role: 'planner', issue: null, tag: '' }
     const match = NAMED.exec(name)
     return match === null
       ? { role: null, issue: null, tag: '' }

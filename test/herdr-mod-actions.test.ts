@@ -346,6 +346,21 @@ describe('the stacks', () => {
     expect(calls).toEqual([])
   })
 
+  it('planner-559 does not own the stack of issue 559', () => {
+    const planner = {
+      address: 't559',
+      name: 'planner-559',
+      parent: null,
+      status: 'working',
+      foreground: { argv: ['claude'] },
+      labels: {},
+    }
+    const agents = parseAgents([planner])
+    expect(agents).toMatchObject([{ role: 'planner', issue: null }])
+    expect(stackOwned('wt-559', agents, [])).toBe(false)
+    expect(stackOwned('wt-559', parseAgents([planner, worker(559)]), [])).toBe(true)
+  })
+
   it('no removal runs before its confirmation, and the confirmation names the project or the process', async () => {
     const { calls, exec } = recorder()
     const actions = createActions({ exec, config, facts })
