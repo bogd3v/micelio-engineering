@@ -101,7 +101,7 @@ const JOBS: Record<string, { name: string; steps: string[] }> = {
     ],
   },
   types: { name: 'Types', steps: [...SETUP, 'Type check'] },
-  lint: { name: 'Lint', steps: [...SETUP, 'Lint', 'Format'] },
+  lint: { name: 'Lint', steps: [...SETUP, 'Lint', 'Format', 'Unused exports'] },
   tests: { name: 'Tests', steps: [...SETUP, 'Test'] },
   dependencies: {
     name: 'Dependencies',
@@ -263,11 +263,24 @@ describe('check.yml', () => {
     expect(CHECK).not.toMatch(/upload-artifact|download-artifact|actions\/cache@/)
   })
 
+  it('check.yml runs lint:unused only when its input unused is true, which defaults to false', () => {
+    expect(CHECK).toMatch(
+      /\n {6}unused:\n {8}description: typescript only; run lint:unused \(unused exports\)\n {8}type: boolean\n {8}default: false\n/
+    )
+    const text = stepText('lint', 'Unused exports')
+    expect(text).toContain('\n        if: ${{ inputs.unused }}\n')
+    expect(text).toContain('run: $PM run lint:unused')
+    // The step reads no input into the shell line: PM comes from the workflow env.
+    expect(text.split('\n').filter((l) => l.includes('run:') && l.includes('${{'))).toEqual([])
+    expect(stepNames('lint').slice(-2)).toEqual(['Format', 'Unused exports'])
+  })
+
   it('each check of the typescript profile runs in its job on the inputs that decided it before', () => {
     const steps: [string, string, string | undefined, string][] = [
       ['types', 'Type check', undefined, '$PM run typecheck'],
       ['lint', 'Lint', undefined, '$PM run lint'],
       ['lint', 'Format', '${{ inputs.format }}', '$PM run format:check'],
+      ['lint', 'Unused exports', '${{ inputs.unused }}', '$PM run lint:unused'],
       ['tests', 'Test', undefined, '$PM run "$TEST_SCRIPT"'],
       [
         'dependencies',
@@ -1216,6 +1229,13 @@ describe('the tools of issue-ready.yml and verify-draft.yml come from the workfl
 })
 
 describe('ci.yml', () => {
+  it('ci.yml calls check.yml with unused: true', () => {
+    const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
+    const call = ci.match(/\n {2}check:\n(?: {4}.*\n| *#.*\n|\n)*/)?.[0] ?? ''
+    expect(call).toContain('uses: ./.github/workflows/check.yml')
+    expect(call).toMatch(/\n {6}unused: true\n/)
+  })
+
   it('ci.yml cancels the superseded runs of a pull request and of nothing else', () => {
     const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
     // one top-level block: a pull request shares its group with its own runs only, every other
