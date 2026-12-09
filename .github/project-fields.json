@@ -24,5 +24,6 @@
     "releaseLine": "later",
     "front": "Fediverse"
   },
-  "Micelio · Temas sin código": { "releaseLine": "later", "front": "Themes" }
+  "Micelio · Temas sin código": { "releaseLine": "later", "front": "Themes" },
+  "Micelio · Estándar 2.5 — Adopción": { "releaseLine": "later", "front": "Foundations" }
 }
