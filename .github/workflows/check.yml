@@ -13,7 +13,7 @@ name: Check
 #
 # `profile` picks the language: `typescript` (the default) or `rust`. With `typescript` the checks
 # run side by side, one job each, every one with its own checkout and install: `Types` (typecheck),
-# `Lint` (lint and format:check), `Tests` (the test script) and `Dependencies` (audit,
+# `Lint` (lint, format:check and lint:unused), `Tests` (the test script) and `Dependencies` (audit,
 # lint:licenses and lint:standard), beside `REUSE` and `Build`. With `rust` one job, `Checks`,
 # installs the toolchain, `cargo-deny` and `reuse` (section 15 of docs/standard/rust.md puts both in
 # the check command), runs `cargo audit` and the repository's check command. Both report the same
@@ -54,6 +54,10 @@ on:
         description: typescript only; run format:check
         type: boolean
         default: true
+      unused:
+        description: typescript only; run lint:unused (unused exports)
+        type: boolean
+        default: false
       licenses:
         description: typescript only; run lint:licenses against the allowlist
         type: boolean
@@ -294,6 +298,10 @@ jobs:
       - name: Format
         if: ${{ inputs.format }}
         run: $PM run format:check
+
+      - name: Unused exports
+        if: ${{ inputs.unused }}
+        run: $PM run lint:unused
 
   tests:
     name: Tests
