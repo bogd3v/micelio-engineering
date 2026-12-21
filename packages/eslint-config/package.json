@@ -33,9 +33,9 @@
   "dependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-jsdoc": "^65.8.0",
+    "eslint-plugin-jsdoc": "^65.8.6",
     "eslint-plugin-tsdoc": "0.5.4",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "peerDependencies": {
     "eslint": "^10.12.0",
